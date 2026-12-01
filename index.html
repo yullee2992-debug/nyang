@@ -3414,8 +3414,9 @@ const ATT_REF=Date.parse('2026-11-16T00:00:00+09:00');
 function attReward(day){if(ATT_EX[day])return{item:ATT_EX[day],s:1};if(day%5===2||day%5===4)return{c:60,s:1};return{c:100}}
 const kstDow=()=>new Date(now()+9*HOUR).getUTCDay();
 const isWeekday=()=>{const d=kstDow();return d>=1&&d<=5};
-function attBoardId(){return Math.floor((Date.parse(kstDay()+'T00:00:00+09:00')-ATT_REF)/(28*DAY))}
-function attRange(b){const st=ATT_REF+b*28*DAY;const f=t=>{const d=new Date(t+9*HOUR);return`${d.getUTCMonth()+1}/${d.getUTCDate()}`};return{start:f(st),end:f(st+27*DAY),left:Math.ceil((st+28*DAY-now())/DAY)}}
+function attBoardId(){return kstDay().slice(0,7)}
+function attCells(b){b=b||attBoardId();const [y,m]=b.split('-').map(Number);const n=new Date(Date.UTC(y,m,0)).getUTCDate();let k=0;for(let d=1;d<=n;d++){const w=new Date(Date.UTC(y,m-1,d)).getUTCDay();if(w>=1&&w<=5)k++}return k}
+function attRange(b){const [y,m]=String(b).split('-').map(Number);const n=new Date(Date.UTC(y,m,0)).getUTCDate();const end=Date.parse(`${y}-${String(m).padStart(2,'0')}-${String(n).padStart(2,'0')}T00:00:00+09:00`)+DAY;return{start:`${m}/1`,end:`${m}/${n}`,left:Math.max(1,Math.ceil((end-now())/DAY)),m}}
 function attCur(u){const a=(u&&u.att)||{};return a.b===attBoardId()?(a.n||0):0}
 function weekKey(t){const d=new Date((t||now())+9*HOUR);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10)}
 function dailyIds(D){const r=seeded(strHash('nyang-q-'+D+'-'+S.me));const out=[];while(out.length<3){const k=DQ[Math.floor(r()*DQ.length)][0];if(!out.includes(k))out.push(k)}return out}
@@ -3441,16 +3442,16 @@ async function qClaim(kind,id){
   if(kind==='d')achAdd('quest');coinFx(`+${rew.c} · ⭐${rew.s}`);toast(`보상 받기 완료! ${rew.c}코인 · ⭐${rew.s}`);
 }
 function qClaimable(u){if(!u)return 0;const q=qNorm(clone(u.q));const ids=dailyIds(q.d);let n=0;ids.forEach(k=>{const def=DQ.find(x=>x[0]===k);if((q.dp[k]||0)>=def[2]&&!q.dc[k])n++});if(!q.da&&ids.every(k=>q.dc[k]))n++;WQ.forEach(w=>{if((q.wp[w[0]]||0)>=w[2]&&!q.wc[w[0]])n++});return n}
-function attCan(u){if(!u||!isWeekday())return false;const a=u.att||{};if(a.b!==attBoardId())return true;return a.last!==kstDay()&&(a.n||0)<ATT_CELLS}
+function attCan(u){if(!u||!isWeekday())return false;const a=u.att||{};if(a.b!==attBoardId())return true;return a.last!==kstDay()&&(a.n||0)<attCells()}
 function openAttPrompt(){const u=me();if(!u)return;openSheet(`<h2>오늘 출석하기</h2><p class="lead">출석하기를 눌러야 오늘 도장이 찍혀요. 다음 칸 보상: <b>${(()=>{const rw=attReward(attCur(u)+1);return rw.item?`한정 아이템 '${ITEMS[rw.item].n}'`:[rw.c?rw.c+'코인':'',rw.s?'⭐'+rw.s:''].filter(Boolean).join(' · ')})()}</b></p>${attBoard(attCur(u))}<div class="row" style="margin-top:12px"><button class="btn block" data-a="attend">출석하기</button><button class="btn ghost" data-a="close">나중에</button></div>`)}
 async function attendance(){
   if(!S.me)return;const D=kstDay();let got=null;
   if(!isWeekday())return;
   const B=attBoardId();
   const r=await Store.tx('users/'+S.me,u=>{if(!u)return u;u.att=u.att||{};
-    if(u.att.b===undefined){u.att.b=B;u.att.n=Math.min(u.att.n||0,ATT_CELLS)}
+    if(u.att.b===undefined){u.att.b=B;u.att.n=0}
     if(u.att.b!==B){u.att.b=B;u.att.n=0}
-    if(u.att.last===D||u.att.n>=ATT_CELLS)return;u.att.n=(u.att.n||0)+1;u.att.last=D;u.att.total=(u.att.total||0)+1;
+    if(u.att.last===D||u.att.n>=attCells())return;u.att.n=(u.att.n||0)+1;u.att.last=D;u.att.total=(u.att.total||0)+1;
     const day=u.att.n;let rw=attReward(day);u.inv=u.inv||{};
     if(rw.item&&u.inv[rw.item])rw={c:500,s:5,dup:rw.item};
     if(rw.item)u.inv[rw.item]=1;u.coins=(u.coins||0)+(rw.c||0);u.stars=(u.stars||0)+(rw.s||0);got={day,n:u.att.n,rw};return u});
@@ -3458,12 +3459,12 @@ async function attendance(){
   qEvent('att');
   const rw=got.rw,txt=[rw.item?`한정 아이템 '${ITEMS[rw.item].n}'`:'',rw.c?`${rw.c}코인`:'',rw.s?`⭐${rw.s}`:''].filter(Boolean).join(' · ');
   if(PET){toast(`출석 도장 ${got.n}번째! ${txt}`,5000);return}
-  setTimeout(()=>openSheet(`<h2>이번 출석부 ${got.n}번째 도장 꾹!</h2><p class="lead">오늘 보상: <b>${txt}</b>${rw.dup?' (이미 가진 한정 아이템이라 코인과 스타로 바꿔 드렸어요)':''}</p>${attBoard(got.n,true)}<button class="btn block" style="margin-top:12px" data-a="close">확인</button>`),600);
+  setTimeout(()=>openSheet(`<h2>이번 달 출석부 ${got.n}번째 도장 꾹!</h2><p class="lead">오늘 보상: <b>${txt}</b>${rw.dup?' (이미 가진 한정 아이템이라 코인과 스타로 바꿔 드렸어요)':''}</p>${attBoard(got.n,true)}<button class="btn block" style="margin-top:12px" data-a="close">확인</button>`),600);
 }
 function attBoard(n,justNow){
   const pos=n||0;
-  return`<div class="attb">${Array.from({length:ATT_CELLS},(_,i)=>{const d=i+1,rw=attReward(d),done=d<=pos;return`<div class="ac ${done?'done':''} ${rw.item?'ex':''} ${justNow&&d===pos?'now':''}"><span class="num">${d}</span><small>${rw.item?ITEMS[rw.item].n:rw.s?`⭐${rw.s}`:`${rw.c}`}</small>${done?'<i class="stamp">출석</i>':''}</div>`}).join('')}</div>
-  <p class="grow" style="margin:8px 0 0">평일(월~금)에 출석하기를 누르면 도장이 하나씩 쌓여요. 빠진 날이 있어도 이어서 쌓이고, 5·10·15·20번째 도장에는 상점에 없는 한정 아이템을 줘요. 출석부는 4주마다 새로 바뀌고, 그때까지 못 찍은 칸은 사라져요.</p>`;
+  return`<div class="attb">${Array.from({length:attCells()},(_,i)=>{const d=i+1,rw=attReward(d),done=d<=pos;return`<div class="ac ${done?'done':''} ${rw.item?'ex':''} ${justNow&&d===pos?'now':''}"><span class="num">${d}</span><small>${rw.item?ITEMS[rw.item].n:rw.s?`⭐${rw.s}`:`${rw.c}`}</small>${done?'<i class="stamp">출석</i>':''}</div>`}).join('')}</div>
+  <p class="grow" style="margin:8px 0 0">평일(월~금)에 출석하기를 누르면 도장이 하나씩 쌓여요. 빠진 날이 있어도 이어서 쌓이고, 5·10·15·20번째 도장에는 상점에 없는 한정 아이템을 줘요. 출석부는 매달 1일에 새로 바뀌고, 그달에 못 찍은 칸은 사라져요. 칸 수는 그달의 평일 수만큼이에요.</p>`;
 }
 function viewEvents(){
   const top=S.tab.ev||(isAutumn()?'autumn':isXmas()?'xmas':'daily'),u=me();
@@ -3483,7 +3484,7 @@ function viewEvents(){
     <p class="grow" style="margin-top:10px">⭐ 스타는 퀘스트와 출석으로만 얻어요. 상점의 프리미엄 상품에 써요.</p>`;
   }else if(tab==='att'){
     const n=attCur(u),rg=attRange(attBoardId());
-    body=`<div class="panel stack"><h2>이번 출석부 · ${n} / ${ATT_CELLS}</h2><p class="grow num" style="margin:0">기간 ${rg.start} ~ ${rg.end} · ${rg.left}일 남음${isWeekday()?'':' · 오늘은 주말이라 쉬어요'}</p>${attCan(u)?'<button class="btn block" data-a="attend">오늘 출석하기</button>':isWeekday()?'<p class="grow" style="margin:0">오늘 출석 완료! 내일 또 와요</p>':''}${attBoard(n)}</div>`;
+    body=`<div class="panel stack"><h2>${rg.m}월 출석부 · ${n} / ${attCells()}</h2><p class="grow num" style="margin:0">기간 ${rg.start} ~ ${rg.end} · ${rg.left}일 남음${isWeekday()?'':' · 오늘은 주말이라 쉬어요'}</p>${attCan(u)?'<button class="btn block" data-a="attend">오늘 출석하기</button>':isWeekday()?'<p class="grow" style="margin:0">오늘 출석 완료! 내일 또 와요</p>':''}${attBoard(n)}</div>`;
   }else if(tab==='xmas'&&isXmas())body=viewXmas();
   else if(tab==='autumn'&&isAutumn())body=viewAutumn();
   else if(tab==='fish')body=viewFishTab();
