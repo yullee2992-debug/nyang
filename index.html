@@ -895,8 +895,8 @@ const ITEMS={
   bugframe:{n:'곤충 표본 액자',t:'room',slot:'bugframe',p:420,d:'내가 잡은 곤충 중 가장 희귀한 3마리를 벽에 걸어요'},
   throne:{n:'고양이 왕좌',t:'room',slot:'throne',p:1500,s:8,d:'마을의 왕'}
 };
-for(const it of Object.values(ITEMS)){if(it.ex||it.wed||!['hat','neck','face','body','aura','room','wig','feet'].includes(it.t))continue;const tier=it.p<=150?0:it.p<300?1:it.p<500?2:it.p<800?3:it.p<1500?5:it.p<2500?8:12;it.s=Math.max(tier,Math.round((it.s||0)*1.5))}
-for(const it of Object.values(ITEMS)){if(it.ex||!['hat','neck','face','body','aura','room','wig','feet'].includes(it.t))continue;it.p=Math.round(it.p*1.07/10)*10}
+for(const it of Object.values(ITEMS)){if(it.ex||it.wed||!['hat','neck','face','body','aura','room','wig'].includes(it.t))continue;const tier=it.p<=150?0:it.p<300?1:it.p<500?2:it.p<800?3:it.p<1500?5:it.p<2500?8:12;it.s=Math.max(tier,Math.round((it.s||0)*1.5))}
+for(const it of Object.values(ITEMS)){if(it.ex||!['hat','neck','face','body','aura','room','wig'].includes(it.t))continue;it.p=Math.round(it.p*1.07/10)*10}
 const STACK=new Set(['biscuit','bait','honey','rawgoguma','goguma','kibble','kibble10','pill','churu','fish','smelt','cake','dye','ring','adopt','wildflower','rose','sunflower','bouquet']);
 const FLOWER_IDS=['wildflower','rose','sunflower','bouquet'];
 const STAGE={kitten:'아기냥',junior:'청소년냥',adult:'어른냥'};
@@ -1014,9 +1014,6 @@ function inherit(a,b){
 
 /* ================= cat drawing ================= */
 let svgN=0;
-const FEET={
-  snowboots:(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="13.5" ry="9.5" fill="#fbfdff" stroke="#b9c9dc" stroke-width="2.2"/><path d="M${x-11},${y+4} Q${x},${y+10} ${x+11},${y+4}" stroke="#9fc3e6" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M${x-4},${y-3} v4 M${x+4},${y-3} v4" stroke="#d3deeb" stroke-width="1.8" stroke-linecap="round"/>`,
-};
 function catSVG(c,o={}){
   const L=c.look,id='k'+(++svgN);
   const stage=c.stage||'adult',kid=stage==='kitten';
@@ -1240,7 +1237,7 @@ ${ear?both(`<path d="${ear[0]}" fill="${P==='point'?pc:coat}" stroke="${line}" s
 ${capeBack}<ellipse cx="100" cy="${by}" rx="${brx}" ry="${bry}" fill="${coat}" stroke="${line}" stroke-width="3"/>
 <g clip-path="url(#${id}b)">${pat}</g>
 ${(()=>{const pg=c.preg;if(!pg||!pg.due)return'';const q=Math.max(0,Math.min(1,(now()-pg.at)/(pg.due-pg.at)));const bx=brx*(.5+.32*q),bh=bry*(.42+.3*q),cy=by+bry*.28;return`<ellipse cx="100" cy="${cy}" rx="${bx}" ry="${bh}" fill="${coat}" stroke="${line}" stroke-width="2.5"/><ellipse cx="100" cy="${cy+bh*.1}" rx="${bx*.7}" ry="${bh*.68}" fill="${shade(coat,.22)}" opacity=".7"/>${q>.4?`<path d="M100,${cy+2} c-3,-5 -9,-2 -6,3 l6,6 6,-6 c3,-5 -3,-8 -6,-3z" fill="#ff8fab" opacity=".85"/>`:''}${q>.6?`<path d="M146,62 q-5,8 0,11 q5,-3 0,-11z" fill="#8cc4f0" stroke="#5fa3d6" stroke-width="1"/>`:''}`})()}${(!c.preg||o.eq)&&eq.body&&clothes[eq.body]||''}
-${eq.body==='snowman'&&(!c.preg||o.eq)?'':both(`<ellipse cx="${100-pawDX}" cy="${pawY}" rx="12" ry="8" fill="${coat}" stroke="${line}" stroke-width="2.5"/>`)+`<g clip-path="url(#${id}p)">${pat}</g>`}${eq.feet&&FEET[eq.feet]?both(FEET[eq.feet](100-pawDX,pawY)):''}
+${eq.body==='snowman'&&(!c.preg||o.eq)?'':both(`<ellipse cx="${100-pawDX}" cy="${pawY}" rx="12" ry="8" fill="${coat}" stroke="${line}" stroke-width="2.5"/>`)+`<g clip-path="url(#${id}p)">${pat}</g>`}
 <ellipse cx="100" cy="92" rx="52" ry="45" fill="${coat}" stroke="${line}" stroke-width="3"/>
 <g clip-path="url(#${id}h)">${pat}</g>
 ${L.blush!==false?both(`<ellipse cx="66" cy="110" rx="9" ry="5" fill="#ff9fb3" opacity=".55"/>`):''}
@@ -1288,7 +1285,7 @@ const I={
 const heartSVG=`<svg viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z" fill="#ff7a9a"/></svg>`;
 function itemPic(id,cat){
   const it=ITEMS[id];
-  if(['hat','neck','face','body','aura','wig','feet'].includes(it.t)){const c=cat||{look:{coat:'#f6f2ec',pattern:'none',eyeL:'#79c267',eyeR:'#79c267',ear:'pointed',tail:'long',build:'normal',nose:'#f39bb1',blush:true},stage:'adult'};return catSVG(c,{eq:{[it.t]:id},still:true})}
+  if(['hat','neck','face','body','aura','wig'].includes(it.t)){const c=cat||{look:{coat:'#f6f2ec',pattern:'none',eyeL:'#79c267',eyeR:'#79c267',ear:'pointed',tail:'long',build:'normal',nose:'#f39bb1',blush:true},stage:'adult'};return catSVG(c,{eq:{[it.t]:id},still:true})}
   const P={
     churu:`<svg viewBox="0 0 100 100"><g transform="rotate(-30 50 50)"><rect x="38" y="12" width="24" height="70" rx="6" fill="#ffb86b" stroke="#d98a2b" stroke-width="3"/><rect x="38" y="12" width="24" height="14" rx="5" fill="#ff8fab"/><path d="M38 80 h24 l-4 8 h-16z" fill="#ffd6a8" stroke="#d98a2b" stroke-width="3"/><text x="50" y="58" font-size="12" text-anchor="middle" fill="#7a3e00" font-family="Jua">츄르</text></g></svg>`,
     fish:`<svg viewBox="0 0 100 100"><ellipse cx="50" cy="72" rx="40" ry="10" fill="#e8eef2"/><path d="M18 52 Q44 26 70 50 Q44 74 18 52z" fill="#8fb3c9" stroke="#5d8399" stroke-width="3"/><path d="M68 50 L86 38 L84 62 Z" fill="#8fb3c9" stroke="#5d8399" stroke-width="3" stroke-linejoin="round"/><circle cx="30" cy="48" r="3" fill="#2c2433"/><path d="M40 44 l4 10 M48 42 l4 12 M56 44 l4 10" stroke="#c97f3a" stroke-width="3"/></svg>`,
@@ -2576,7 +2573,7 @@ function viewStrayAlbum(){const u=me();const met=STRAYS.filter(x=>strayF(u,x.id)
 /* ================= fashion show ================= */
 const FS_START='2026-11-23';
 const fsOn=()=>{try{if(localStorage.getItem('nyang-fs')==='1')return true}catch(e){}return weekKey()>=FS_START};
-const FS_SLOTS=[['hat','모자'],['body','옷'],['neck','목'],['face','얼굴'],['feet','신발'],['aura','배경 효과'],['mpet','미니펫']];
+const FS_SLOTS=[['hat','모자'],['body','옷'],['neck','목'],['face','얼굴'],['aura','배경 효과'],['mpet','미니펫']];
 const FS_REW=[{c:500,s:5,it:'fscrown'},{c:300,s:3},{c:150,s:1}],FS_JOIN={c:50,s:0};
 function fsEntries(wk){return vEntries().map(([k,u])=>u&&u.fs&&u.fs[wk]&&S.cats[u.fs[wk].cat]?Object.assign({o:k},u.fs[wk]):null).filter(Boolean).sort((a,b)=>Object.keys(b.v||{}).length-Object.keys(a.v||{}).length||a.at-b.at)}
 const fsLook=e=>Object.assign({},live(S.cats[e.cat]),{eq:e.of||{},preg:null});
@@ -2642,7 +2639,7 @@ async function fsClaim(){
 setInterval(fsClaim,6000);
 
 /* ================= collections ================= */
-const COLS=[['hat','모자 도감',k=>ITEMS[k].t==='hat'],['body','옷 도감',k=>ITEMS[k].t==='body'],['wear','액세서리 도감',k=>ITEMS[k].t==='neck'||ITEMS[k].t==='face'||ITEMS[k].t==='feet'],['aura','배경 효과 도감',k=>ITEMS[k].t==='aura'],['room','방 꾸미기 도감',k=>ITEMS[k].t==='room']];
+const COLS=[['hat','모자 도감',k=>ITEMS[k].t==='hat'],['body','옷 도감',k=>ITEMS[k].t==='body'],['wear','액세서리 도감',k=>ITEMS[k].t==='neck'||ITEMS[k].t==='face'],['aura','배경 효과 도감',k=>ITEMS[k].t==='aura'],['room','방 꾸미기 도감',k=>ITEMS[k].t==='room']];
 const COL_HALF={c:200,s:2},COL_FULL={c:1000,s:10},COL_FISH={c:300,s:3,it:'fishhat'};
 function colItems(f){return Object.keys(ITEMS).filter(k=>!ITEMS[k].ex&&!ITEMS[k].wed&&!ITEMS[k].ev&&f(k))}
 function colStat(u,key){if(key==='fish'){const L=FISH.filter(x=>!x.shark);const b=((u.fish||{}).best)||{};return{all:L.map(x=>x.k),own:L.filter(x=>b[x.k]).length,tot:L.length}}const c=COLS.find(x=>x[0]===key);const L=colItems(c[2]);const inv=u.inv||{};return{all:L,own:L.filter(k=>inv[k]).length,tot:L.length}}
@@ -3279,7 +3276,7 @@ function openDeco(){
   const c=activeCat();if(!c)return;const u=me(),inv=u.inv||{},room=u.room||{};const tab=S.tab.deco;
   let body='';
   if(tab==='wear'){
-    const slots=[['hat','머리'],['body','옷'],['neck','목'],['face','얼굴'],['feet','신발'],['aura','배경 효과'],['mpet','미니펫']];
+    const slots=[['hat','머리'],['body','옷'],['neck','목'],['face','얼굴'],['aura','배경 효과'],['mpet','미니펫']];
     body=slots.map(([s,lab])=>{const own=Object.keys(ITEMS).filter(k=>ITEMS[k].t===s&&inv[k]);
       if(s==='body'&&c.preg)return`<div class="opt"><h3>${lab}</h3><p class="grow">🤰 임신 중이라 배가 불러서 옷을 입을 수 없어요. 아기가 태어나면 입던 옷을 다시 입어요.</p></div>`;
       return`<div class="opt"><h3>${lab}</h3>${own.length?`<div class="ch">${own.map(k=>`<button class="${c.eq[s]===k?'on':''}" data-a="equip" data-s="${s}" data-v="${c.eq[s]===k?'':k}">${ITEMS[k].n}</button>`).join('')}</div>`:`<p class="grow">아직 없어요. 상점에서 사 오세요.</p>`}</div>`}).join('');
@@ -3380,8 +3377,8 @@ function viewHome(){
 }
 function viewShop(){
   const u=me(),inv=u.inv||{},c=activeCat();const tab=S.tab.shop;
-  const tabs=[['food','간식'],['hat','모자'],['body','옷'],['wear','목·얼굴·신발'],['aura','배경 효과'],['flower','꽃'],['room','방 꾸미기'],['special','특별']];
-  const ids=Object.keys(ITEMS).filter(k=>!ITEMS[k].ex&&(!ITEMS[k].ev||evOn(ITEMS[k].ev))).filter(k=>{const t=ITEMS[k].t;return tab==='wear'?(t==='neck'||t==='face'||t==='feet'):tab==='special'?(t==='special'||t==='dye'):tab==='food'?(t==='food'||t==='med'):t===tab});
+  const tabs=[['food','간식'],['hat','모자'],['body','옷'],['wear','목·얼굴'],['aura','배경 효과'],['flower','꽃'],['room','방 꾸미기'],['special','특별']];
+  const ids=Object.keys(ITEMS).filter(k=>!ITEMS[k].ex&&(!ITEMS[k].ev||evOn(ITEMS[k].ev))).filter(k=>{const t=ITEMS[k].t;return tab==='wear'?(t==='neck'||t==='face'):tab==='special'?(t==='special'||t==='dye'):tab==='food'?(t==='food'||t==='med'):t===tab});
   if(tab==='room'){const gi=k=>{const g=THEMES.findIndex(t=>t.includes(k));return g<0?-1:g};ids.sort((a,b)=>gi(a)-gi(b))}
   const tabsH=`<div class="tabs">${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="shoptab" data-v="${k}">${l}</button>`).join('')}</div>`;
   if(tab==='set')return tabsH+viewSets();
