@@ -734,10 +734,7 @@ const ITEMS={
   adopt:{n:'분양권',t:'special',p:1000,s:3,d:'새 고양이를 한 마리 더 데려와요'},
   unicorn:{n:'유니콘 뿔',t:'hat',p:800,s:6,d:'꿈과 희망의 냥'},
   tiara:{n:'출석 티아라',t:'hat',p:0,ex:true,d:'출석 7일 기념 한정'},
-  snowhood:{n:'눈사람 모자',t:'hat',p:0,ex:true,d:'마을 눈사람 완성 기념 한정 · 1월'},
-  snowsuit:{n:'눈사람 옷',t:'body',p:0,ex:true,d:'마을 눈사람 완성 기념 한정 · 눈사람 모자와 한 벌'},
-  snowboots:{n:'눈사람 털부츠',t:'feet',p:0,ex:true,d:'마을 눈사람 완성 기념 한정 · 눈사람 세트'},
-  carrotnose:{n:'당근 코',t:'face',p:0,ex:true,d:'마을 눈사람 완성 기념 한정'},
+  snowman:{n:'눈사람 한 벌',t:'body',p:0,ex:true,d:'마을 눈사람 완성 기념 한정 · 모자·당근 코·털부츠까지 한 번에'},
   earmuff:{n:'방울 털 귀마개',t:'hat',p:0,ex:true,d:'12월 출석 5번째 기념 한정'},
   xmasscarf:{n:'루돌프 목도리',t:'neck',p:0,ex:true,d:'12월 출석 10번째 기념 한정'},
   xmaslights:{n:'반짝 트리 전구',t:'aura',p:0,ex:true,d:'12월 출석 15번째 기념 한정'},
@@ -1023,7 +1020,7 @@ function catSVG(c,o={}){
   const stage=c.stage||'adult',kid=stage==='kitten';
   const coat=L.coat,pc=L.pcolor||coat,line=shade(coat,-.45);
   const ink=lum(coat)<.32?'#f1ecf3':'#3b3346';
-  const eq=o.eq||c.eq||{};
+  let eq=o.eq||c.eq||{};if(eq.body==='snowman')eq={...eq,body:'snowsuit',hat:'snowhood',face:'carrotnose',feet:'snowboots'};
   const expr=o.expr||'normal';
   const brx0={slim:38,normal:45,chubby:53}[L.build]||45;
   const brx=kid?brx0*.84:brx0, bry=kid?33:(L.build==='chubby'?44:40), by=kid?163:152;
