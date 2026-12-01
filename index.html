@@ -3483,12 +3483,12 @@ async function attendance(){
   const B=attBoardId();
   const r=await Store.tx('users/'+S.me,u=>{if(!u)return u;u.att=u.att||{};
     if(u.att.b===undefined){u.att.b=B;u.att.n=0}
-    if(u.att.b!==B){u.att.b=B;u.att.n=0}
+    if(u.att.b!==B){u.att.b=B;u.att.n=0;u.att.last=null}
     if(u.att.last===D||u.att.n>=attCells())return;u.att.n=(u.att.n||0)+1;u.att.last=D;u.att.total=(u.att.total||0)+1;
     const day=u.att.n;let rw=attReward(day);u.inv=u.inv||{};
     if(rw.item&&u.inv[rw.item])rw={c:500,s:5,dup:rw.item};
     if(rw.item)u.inv[rw.item]=1;u.coins=(u.coins||0)+(rw.c||0);u.stars=(u.stars||0)+(rw.s||0);got={day,n:u.att.n,rw};return u});
-  if(!r.committed||!got)return;
+  if(!r.committed||!got){render();return toast(isWeekday()?'오늘은 이미 출석했어요':'주말에는 출석부가 쉬어요')}
   qEvent('att');
   const rw=got.rw,txt=[rw.item?`한정 아이템 '${ITEMS[rw.item].n}'`:'',rw.c?`${rw.c}코인`:'',rw.s?`⭐${rw.s}`:''].filter(Boolean).join(' · ');
   if(PET){toast(`출석 도장 ${got.n}번째! ${txt}`,5000);return}
