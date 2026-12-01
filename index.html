@@ -3102,17 +3102,22 @@ async function santaXday(){
 }
 const GIFT_SVG=(c1='#e2453c',c2='#2f9e6e')=>`<svg viewBox="0 0 60 60"><rect x="8" y="24" width="44" height="30" rx="4" fill="${c1}" stroke="#8c2a22" stroke-width="2"/><rect x="5" y="16" width="50" height="11" rx="3" fill="${c1}" stroke="#8c2a22" stroke-width="2"/><rect x="26" y="16" width="8" height="38" fill="#ffd43b"/><path d="M30 16 C20 2 10 10 18 16 M30 16 C40 2 50 10 42 16" stroke="${c2}" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
 function xmasState(u){u=u||me()||{};const D=kstDay(),x=u.xmas||{};return{D,n:x.n||0,got:x.d===D?(x.got||{}):{}}}
+const hm=mm=>{mm=((mm%1440)+1440)%1440;return`${Math.floor(mm/60)}시${mm%60?` ${mm%60}분`:''}`};
 function xboxes(){
-  if(!isXmas()||!me())return[];const st=xmasState(),h=new Date(now()+9*HOUR).getUTCHours();
-  return XBOX_HRS.map((hr,i)=>{const r=seeded(strHash(S.me+st.D+'box'+i));return{i,hr,open:h>=hr,got:!!st.got[i],x:12+r()*76,y:62+r()*30}});
+  if(!isXmas()||!me())return[];const st=xmasState(),T=new Date(now()+9*HOUR),m=T.getUTCHours()*60+T.getUTCMinutes();const H=XBOX_HRS;
+  const end=i=>i<H.length-1?H[i+1]*60-10:24*60+H[0]*60-10;
+  const L=H.map((hr,i)=>{const r=seeded(strHash(S.me+st.D+'box'+i));const got=!!st.got[i];return{i,hr,day:st.D,end:end(i),open:m>=hr*60&&m<end(i),gone:!got&&m>=end(i),wait:m<hr*60,got,x:12+r()*76,y:62+r()*30}});
+  const yd=kstDay(now()-DAY),x=(me().xmas)||{},k=H.length-1;
+  if(m<H[0]*60-10&&!(x.d===yd&&x.got&&x.got[k])&&new Date(now()-DAY+9*HOUR).getUTCMonth()===11){const r=seeded(strHash(S.me+yd+'box'+k));L.unshift({i:9,src:k,hr:H[k],day:yd,end:end(k)-24*60,open:true,carry:true,got:false,x:12+r()*76,y:62+r()*30})}
+  return L;
 }
 function snowHTML(n=30){return`<div class="snowfx" aria-hidden="true">${Array.from({length:n},(_,i)=>{const z=3+i%4;return`<i style="left:${(i*37+11)%100}%;width:${z}px;height:${z}px;opacity:${.6+(i%3)*.15};animation-duration:${7+(i%6)}s;animation-delay:${-((i*.83)%9)}s"></i>`}).join('')}</div>`}
 async function openXbox(i){
-  const b=xboxes()[i];if(!b||!b.open||b.got)return;const D=kstDay();
-  const r=seeded(strHash('xr'+S.me+D+i))();
+  const b=xboxes().find(z=>z.i===i);if(!b||!b.open||b.got)return toast('선물상자가 사라졌어요. 다음 상자를 기다려 주세요');const D=b.day,gi=b.carry?b.src:i;
+  const r=seeded(strHash('xr'+S.me+D+gi))();
   const rew=r<.4?{c:30+Math.floor(r*75)}:r<.65?{it:'churu',n:1}:r<.85?{it:'kibble',n:3}:{it:'smelt',n:2};
   let total=0,rud=false,newK=[];
-  const res=await Store.tx('users/'+S.me,u=>{if(!u)return u;const o=u.xmas||{};const x={d:D,got:o.d===D?Object.assign({},o.got||{}):{},n:o.n||0};if(x.got[i])return;x.got[i]=1;x.n++;total=x.n;u.xmas=x;
+  const res=await Store.tx('users/'+S.me,u=>{if(!u)return u;const o=u.xmas||{};const x={d:D,got:o.d===D?Object.assign({},o.got||{}):{},n:o.n||0};if(x.got[gi])return;x.got[gi]=1;x.n++;total=x.n;u.xmas=x;
     if(rew.c)u.coins=(u.coins||0)+rew.c;else{u.inv=u.inv||{};u.inv[rew.it]=(u.inv[rew.it]||0)+rew.n}
     rud=false;newK=[];u.inv=u.inv||{};for(const[d,ks]of XSTEP)if(x.n>=d)for(const k of ks)if(!u.inv[k]){u.inv[k]=1;newK.push(k);if(k==='rudolph')rud=true}return u});
   if(!res.committed)return;
@@ -3124,11 +3129,11 @@ async function openXbox(i){
 }
 function viewXmas(){
   const st=xmasState(),B=xboxes(),own=((me().inv||{}).rudolph);const c=activeCat();
-  return`<div class="panel stack" style="position:relative;overflow:hidden;background:linear-gradient(180deg,#eaf4fb,#fff)">${snowHTML(18)}<h2 style="color:#c0392b">메리 크리스마스!</h2><p class="lead" style="margin:0">12월 한 달 동안 광장에 <b>선물상자</b>가 숨어 있어요. 하루 3개 (9시 · 11시 · 15시에 하나씩) 나타나고, 친구마다 위치가 달라요.</p>
+  return`<div class="panel stack" style="position:relative;overflow:hidden;background:linear-gradient(180deg,#eaf4fb,#fff)">${snowHTML(18)}<h2 style="color:#c0392b">메리 크리스마스!</h2><p class="lead" style="margin:0">12월 한 달 동안 광장에 <b>선물상자</b>가 숨어 있어요. 하루 3개 (9시 · 11시 · 15시에 하나씩) 나타나고, <b>다음 상자가 나오기 10분 전에 사라져요</b>. 15시 상자는 다음 날 8시 50분까지 있어요. 친구마다 위치가 달라요.</p>
   <div class="row" style="align-items:flex-end;gap:12px"><div style="width:40%">${c?catSVG(Object.assign({},live(c),{eq:Object.assign({},c.eq,{hat:'antlers',face:'rednose',body:'deersuit',mpet:'rudolph'})})):''}</div><div style="flex:1"><b style="font-family:var(--display);font-weight:400;font-size:1.1rem">루돌프 변신</b><p class="grow" style="margin:2px 0 6px">선물상자를 모으면 뿔 → 빨간 코 → 멜빵복과 루돌프 미니펫</p><div class="bar" style="height:9px"><i style="width:${Math.min(100,st.n/XMAS_GOAL*100)}%;background:#e2453c"></i></div><p class="num" style="margin:4px 0 0">${own?'<b style="color:#2f9e6e">변신 완료!</b> 꾸미기에서 입혀 보세요':`${st.n} / ${XMAS_GOAL}`}</p></div></div>${xStepHTML(st.n)}</div>
   ${(()=>{const u=me(),x=u.santa||{},dl=Object.keys(x.dl||{}),has=SANTA_SET.every(k=>(u.inv||{})[k]),on=santaOn();return`<div class="sect">🎅 산타 선물 배달 <span class="chip">12/20 ~ 12/25</span></div><div class="panel stack"><div class="row" style="align-items:flex-end;gap:12px"><div style="width:34%">${c?catSVG(Object.assign({},live(c),{eq:Object.assign({},c.eq,{hat:'santagp',face:'santabeard',body:'santacoat',mpet:null})})):''}</div><div style="flex:1"><b style="font-family:var(--display);font-weight:400;font-size:1.1rem">산타 할아버지 복장</b><p class="grow" style="margin:2px 0 6px">${on?`친구 집에 놀러 가서 <b>트리 밑에 선물 놓기</b>를 눌러 주세요. 서로 다른 친구 ${SANTA_N}명에게 배달하면 모자·수염 안경·코트를 받아요. 받은 친구는 60코인 선물을 열어요.`:`12월 20일부터 25일까지 친구 집에 선물을 배달하면 받을 수 있어요.`}</p><div class="bar" style="height:9px"><i style="width:${Math.min(100,dl.length/SANTA_N*100)}%;background:#e2453c"></i></div><p class="num" style="margin:4px 0 0">${has?'<b style="color:#2f9e6e">산타 할아버지 완성!</b>':`배달 ${Math.min(dl.length,SANTA_N)} / ${SANTA_N}`}</p></div></div>
   ${isXday()&&!x.b25&&!has?'<button class="btn block" data-a="santa25">🎄 크리스마스 선물 받기 (산타 복장 1개)</button>':''}</div>`})()}
-  <div class="sect">오늘의 선물상자</div><div class="list">${B.map(b=>`<div class="item"><div class="thumb" style="width:44px;height:44px;flex-basis:44px;${b.got?'opacity:.4':''}">${GIFT_SVG(b.i===1?'#2f7fd0':b.i===2?'#9a5cd0':'#e2453c')}</div><div class="tx"><b>${b.hr}시 선물상자</b><span>${b.got?'찾았어요':b.open?'광장 어딘가에 있어요':b.hr+'시에 나타나요'}</span></div>${b.got?'<span class="chip gray">완료</span>':b.open?'<button class="btn small" data-a="go" data-v="plaza">찾으러 가기</button>':'<span class="chip">대기</span>'}</div>`).join('')}</div>
+  <div class="sect">오늘의 선물상자</div><div class="list">${B.map(b=>`<div class="item"><div class="thumb" style="width:44px;height:44px;flex-basis:44px;${b.got?'opacity:.4':''}">${GIFT_SVG((b.src??b.i)===1?'#2f7fd0':(b.src??b.i)===2?'#9a5cd0':'#e2453c')}</div><div class="tx"><b>${b.carry?'어제 ':''}${b.hr}시 선물상자</b><span>${b.got?'찾았어요':b.open?`광장 어딘가에 있어요 · ${hm(b.end)}에 사라져요`:b.gone?'시간이 지나 사라졌어요':b.hr+'시에 나타나요'}</span></div>${b.got?'<span class="chip gray">완료</span>':b.open?'<button class="btn small" data-a="go" data-v="plaza">찾으러 가기</button>':b.gone?'<span class="chip gray">놓침</span>':'<span class="chip">대기</span>'}</div>`).join('')}</div>
   <p class="grow" style="margin-top:10px">광장에는 12월 내내 눈이 내려요.</p>`;
 }
 
