@@ -2604,11 +2604,11 @@ async function fsEnter(){
   dyAdd(c.id,'fs');log(`${ownerName(S.me)}님의 ${c.name}${iGa(c.name).slice(-1)} 이번 주 패션쇼에 출전했어요! 투표해 주세요`);toast('대회에 나갔어요! 친구들의 투표를 기다려요');
 }
 async function fsVote(o,catId){
-  const wk=weekKey(),c=S.cats[catId],e=((S.users[o]||{}).fs||{})[wk];if(!c||c.owner!==S.me||!e)return;if(o===S.me)return toast('내 출전작에는 투표할 수 없어요');
+  const wk=weekKey(),c=S.cats[catId],e=((S.users[o]||{}).fs||{})[wk];if(!c||c.owner!==S.me)return toast('내 고양이로만 투표할 수 있어요');if(!e)return toast('이번 주 출전작을 찾지 못했어요. 새로고침해 주세요');if(o===S.me)return toast('내 출전작에는 투표할 수 없어요');
   const prev=(((me().fsv||{})[wk])||{})[catId];
   if(prev===o){await Store.set(`users/${S.me}/fsv/${wk}/${catId}`,null);await Store.set(`users/${o}/fs/${wk}/v/${catId}`,null);return toast(`${c.name}의 표를 취소했어요. 다른 출전작에 다시 투표할 수 있어요`)}
   await Store.set(`users/${S.me}/fsv/${wk}/${catId}`,o);if(prev)await Store.set(`users/${prev}/fs/${wk}/v/${catId}`,null);
-  await Store.set(`users/${o}/fs/${wk}/v/${catId}`,S.me);toast(prev?`${c.name}의 표를 옮겼어요!`:`${c.name}의 한 표를 줬어요!`);
+  try{await Store.set(`users/${o}/fs/${wk}/v/${catId}`,S.me)}catch(err){return toast('투표를 저장하지 못했어요: '+(err&&err.message||err))}toast(prev?`${c.name}의 표를 옮겼어요!`:`${c.name}의 한 표를 줬어요!`);
 }
 function openFsComments(o){
   const wk=weekKey(),e=((S.users[o]||{}).fs||{})[wk];if(!e)return;const c=S.cats[e.cat];const L=Object.values(e.cm||{}).sort((a,b)=>a.at-b.at);
