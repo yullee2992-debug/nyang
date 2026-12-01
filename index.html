@@ -603,6 +603,13 @@ html.noscroll,html.noscroll body{overflow:hidden}
 .pond.shake{animation:shk .12s linear 5}@keyframes shk{25%{transform:translate(-4px,2px)}75%{transform:translate(4px,-2px)}}
 .fbite{position:absolute;font-family:var(--display);font-size:2.2rem;color:#e2453c;transform:translate(-50%,-100%);animation:pop .25s}
 .subtabs{margin-top:-4px}.subtabs button{font-size:.86rem;padding:6px 12px;background:transparent;border:1.5px solid var(--line)}.subtabs button.on{background:var(--pink-l);color:var(--pink-d);border-color:var(--pink)}
+.tk-paw,.tk-bang,.tk-spin,.tk-jump,.tk-flip,.tk-hand{transform-origin:50% 75%}
+.tk-paw{animation:tkpaw 1.2s ease-in-out}@keyframes tkpaw{0%,100%{transform:none}20%{transform:rotate(-9deg) translateY(-4px)}45%{transform:rotate(7deg)}70%{transform:rotate(-6deg) translateY(-3px)}}
+.tk-bang{animation:tkbang 1.5s ease-in-out}@keyframes tkbang{0%{transform:none}25%,70%{transform:rotate(-88deg) translateY(6px)}100%{transform:none}}
+.tk-spin{animation:tkspin 1s ease-in-out}@keyframes tkspin{0%{transform:none}100%{transform:rotate(360deg)}}
+.tk-jump{animation:tkjump .9s cubic-bezier(.3,.7,.4,1)}@keyframes tkjump{0%,100%{transform:none}45%{transform:translateY(-38%) scale(1.04)}}
+.tk-flip{animation:tkflip 1.1s ease-in-out}@keyframes tkflip{0%{transform:none}50%{transform:translateY(-40%) rotate(180deg)}100%{transform:rotate(360deg)}}
+.tk-hand{animation:tkhand 1.5s ease-in-out}@keyframes tkhand{0%{transform:none}30%,70%{transform:rotate(180deg) translateY(10%)}100%{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -623,6 +630,13 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const kstDay=t=>new Date((t||now())+9*HOUR).toISOString().slice(0,10);
+const DAYMAX=5,statLv=x=>Math.floor((x||0)/10);
+const nextKstMid=()=>{const d=new Date(now()+9*HOUR);d.setUTCHours(24,0,0,0);return d.getTime()-9*HOUR};
+function dayUse(c,k){const D=kstDay();if(!c.dn||c.dn.d!==D)c.dn={d:D};c.dn[k]=(c.dn[k]||0)+1;c.cd[k]=c.dn[k]>=DAYMAX?nextKstMid():0;return c.dn[k]}
+const dayLeft=(c,k)=>DAYMAX-((c.dn&&c.dn.d===kstDay()&&c.dn[k])||0);
+const TRICKS=[[15,'손','paw','손! 🐾'],[30,'하이파이브','paw','하이파이브! ✋'],[50,'빵야','bang','빵야! 💥'],[80,'빙글빙글','spin','빙글빙글~ 🌀'],[120,'점프','jump','폴짝! ⭐'],[180,'공중제비','flip','공중제비! 🤸'],[250,'물구나무','hand','물구나무 성공! 🙃']];
+const tricksOf=c=>TRICKS.filter(([n])=>(c.smart||0)>=n);
+const SM_TITLE=[[300,'대천재냥'],[200,'교수냥'],[100,'박사냥']],SG_TITLE=[[300,'헤라클레스냥'],[200,'철인냥'],[100,'근육대장']];
 const ownerKey=n=>n.trim().toLowerCase().replace(/[.$#\[\]\/\s]/g,'_');
 function hexToRgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16);return[(n>>16)&255,(n>>8)&255,n&255]}
 const toHex=(r,g,b)=>'#'+[r,g,b].map(v=>Math.round(clamp(v,0,255)).toString(16).padStart(2,'0')).join('');
@@ -1012,8 +1026,8 @@ const QUIRKS=['박스 성애자','꾹꾹이 장인','창밖 구경러','츄르 �
 function personality(c){
   const a=c.aff||0;const base=a<10?'경계심 많은':a<20?'까칠한':a<35?'새침한':a<50?'무난한':a<65?'상냥한':a<80?'다정한':a<92?'애교 많은':'천사 개냥이';
   const t=[PT[ptypeOf(c)].n,base];
-  const sm=c.smart||0,sg=c.strong||0;if(sm>=85)t.push('천재냥');else if(sm>=60)t.push('똑똑한');else if(sm>=35)t.push('영리한');
-  if(sg>=85)t.push('근육냥');else if(sg>=60)t.push('튼튼한');else if(sg>=35)t.push('활발한');
+  const sm=c.smart||0,sg=c.strong||0;const smT=SM_TITLE.find(([n])=>sm>=n),sgT=SG_TITLE.find(([n])=>sg>=n);if(smT)t.push(smT[1]);else if(sm>=85)t.push('천재냥');else if(sm>=60)t.push('똑똑한');else if(sm>=35)t.push('영리한');
+  if(sgT)t.push(sgT[1]);else if(sg>=85)t.push('근육냥');else if(sg>=60)t.push('튼튼한');else if(sg>=35)t.push('활발한');
   t.push(QUIRKS[Math.abs(strHash('quirk-'+c.id))%QUIRKS.length]);
   const tr=c.tr||{},st=c.st||{};const life=[];
   if((c.pop||0)>=30)life.push('마을 인기스타');if(Object.keys(c.ate||{}).length>=5)life.push('미식가');
@@ -1718,12 +1732,12 @@ function checkTrain(kind,game){
 function exerciseGame(){
   const v=checkTrain('ex');if(!v)return;
   const G=[['mouse','쥐 잡기','구멍에서 튀어나오는 쥐를 톡! 집사 손은 치면 안 돼요','순발력'],['fishc','생선 받아먹기','떨어지는 생선을 받아먹고 물방울은 피해요','민첩성']];
-  openSheet(`<h2>운동: 무엇을 할까요?</h2><p class="lead">잘할수록 튼튼함과 코인을 더 받아요. 운동마다 따로 5분에 한 번씩 할 수 있고, 둘 다 마을 랭킹이 있어요.</p><div class="list">${G.map(([k,n,d,tag])=>{const cd=v.cd['ex_'+k]>now()?v.cd['ex_'+k]-now():0;return`<div class="item" style="flex-wrap:wrap"><button data-a="egame" data-v="${k}" style="display:flex;flex:1;min-width:0;align-items:center;gap:10px;text-align:left" ${cd?'disabled':''}><div class="tx"><b>${n}</b><span>${d}</span></div><span class="chip ${cd?'gray':''}">${cd?dur(cd)+' 뒤':tag}</span></button><button class="btn small ghost" data-a="rank" data-v="${k}">랭킹</button></div>`}).join('')}</div>`);
+  openSheet(`<h2>운동: 무엇을 할까요?</h2><p class="lead">잘할수록 튼튼함과 코인을 더 받아요. 운동마다 <b>하루 5번</b>까지 할 수 있고, 둘 다 마을 랭킹이 있어요. 튼튼할수록 낚시에서 물고기가 덜 도망가요. 튼튼 Lv.${statLv(v.strong)}</p><div class="list">${G.map(([k,n,d,tag])=>{const cd=v.cd['ex_'+k]>now()?v.cd['ex_'+k]-now():0;return`<div class="item" style="flex-wrap:wrap"><button data-a="egame" data-v="${k}" style="display:flex;flex:1;min-width:0;align-items:center;gap:10px;text-align:left" ${cd?'disabled':''}><div class="tx"><b>${n}</b><span>${d}</span></div><span class="chip ${cd?'gray':''}">${cd?'내일 다시':`${tag} · ${dayLeft(v,'ex_'+k)}번 남음`}</span></button><button class="btn small ghost" data-a="rank" data-v="${k}">랭킹</button></div>`}).join('')}</div>`);
 }
 async function exReward(v,score,game){
-  const gain=Math.min(8,score/3),coins=Math.min(60,score*3);
+  const gain=Math.min(8,score/3),coins=Math.round(Math.min(60,score*3)*1.3);
   qEvent('ex');S.pendingFx='ex';
-  await catTx(v.id,(c,res)=>{c.strong=clamp(c.strong+gain);c.st.energy=clamp(c.st.energy-10);c.st.hunger=clamp(c.st.hunger-10);c.st.mood=clamp(c.st.mood+(score>=15?6:0));c.neglect=0;c.cd['ex_'+game]=now()+5*MIN;bumpTr(c,{play:1});res.coins=coins;xp(c,res,5+score)});
+  await catTx(v.id,(c,res)=>{c.strong=Math.min(999,(c.strong||0)+gain);c.st.energy=clamp(c.st.energy-10);c.st.hunger=clamp(c.st.hunger-10);c.st.mood=clamp(c.st.mood+(score>=15?6:0));c.neglect=0;dayUse(c,'ex_'+game);bumpTr(c,{play:1});res.coins=coins;xp(c,res,5+score)});
   const nb=score>0?await saveBest(game,{score}):false;
   return{gain,coins,rk:score>0?rankLine(game,nb):''};
 }
@@ -1861,15 +1875,23 @@ function cupGame(){
   $('#cgo2').onclick=()=>{if(phase==='idle'||phase==='between'){$('#cgo2').hidden=true;round()}};
   $('#cq').onclick=()=>finish();
 }
+function tricksPanel(v){const T=tricksOf(v),nx=TRICKS.find(([n])=>(v.smart||0)<n);return`<div class="sect">🎪 ${esc(v.name)}의 재주</div><div class="panel stack">${T.length?`<div class="row" style="flex-wrap:wrap;gap:6px">${T.map(x=>`<span class="chip pink">${x[1]}</span>`).join('')}</div><p class="grow" style="margin:0">친구가 우리 집에 놀러 오면 '재주 보여줘!'로 볼 수 있어요. 처음 본 친구마다 하루 한 번 인기도 +1</p><button class="btn small ghost" data-a="trickshow" data-v="${v.id}">재주 미리 보기</button>`:'<p class="grow" style="margin:0">아직 배운 재주가 없어요.</p>'}${nx?`<p class="grow" style="margin:0">다음 재주 <b>${nx[1]}</b> · 똑똑함 ${Math.floor(v.smart||0)} / ${nx[0]}</p><div class="bar" style="height:7px"><i style="width:${Math.min(100,(v.smart||0)/nx[0]*100)}%"></i></div>`:'<p class="grow" style="margin:0">모든 재주를 배웠어요! 🎉</p>'}</div>`}
+function playTrick(el,c){const T=tricksOf(c);if(!T.length)return null;const x=T[Math.floor(Math.random()*T.length)];const sv=el&&el.querySelector('svg');if(sv){sv.classList.remove(...[...sv.classList].filter(k=>k.startsWith('tk-')));void sv.getBoundingClientRect();sv.classList.add('tk-'+x[2]);setTimeout(()=>sv.classList.remove('tk-'+x[2]),1500)}return x}
+async function trickVisit(id){const c=S.cats[id];if(!c)return;const x=playTrick(document.querySelector(`.catwrap[data-cid="${id}"]`),c);if(!x)return toast('아직 배운 재주가 없어요');const D=kstDay();let up=false;
+  if(c.owner!==S.me){const r=await catTx(id,c=>{const v=c.tkv&&c.tkv.d===D?c.tkv:{d:D};if(v[S.me])return false;v[S.me]=1;c.tkv=v;c.pop=(c.pop||0)+1;up=true});}
+  toast(`${c.name}: ${x[3]}${up?' · 인기도 +1':''}`,2600)}
+function trickShow(id){const c=S.cats[id];if(!c)return;openSheet(`<h2>재주 미리 보기</h2><div class="catwrap" data-cid="pv-${id}" style="position:relative;width:60%;margin:10px auto">${catSVG(live(c))}</div><p class="lead" id="tkline" style="text-align:center">&nbsp;</p><button class="btn block" data-a="trickagain" data-v="${id}">한 번 더!</button>`);setTimeout(()=>trickAgain(id),300)}
+function trickAgain(id){const c=S.cats[id];const x=playTrick(document.querySelector(`.catwrap[data-cid="pv-${id}"]`),c);const l=$('#tkline');if(x&&l)l.textContent=`${c.name}: ${x[3]}`}
+function champsOf(k){const lw=weekKey(now()-7*DAY);return Object.keys(RANKG).filter(g=>!RANKG[g].hide).filter(g=>{const L=rankList(g,lw);return L[0]&&L[0].k===k})}
 function trainGame(){
   const v=checkTrain('train');if(!v)return;
   const G=[['timing','명령 연습','막대가 초록 칸에 들어올 때 누르기','쉬움'],['match','카드 짝 맞추기','같은 그림 카드 6쌍을 적은 횟수로 찾기','기억력']];
-  openSheet(`<h2>교육: 어떤 공부를 할까요?</h2><p class="lead">잘할수록 똑똑함과 코인을 더 많이 받아요. 교육마다 따로 5분에 한 번씩 할 수 있어요. 카드 짝 맞추기는 마을 랭킹이 있어요.</p><div class="list">${G.map(([k,n,d,tag])=>{const cd=v.cd['tr_'+k]>now()?v.cd['tr_'+k]-now():0;return`<div class="item" style="flex-wrap:wrap"><button data-a="tgame" data-v="${k}" style="display:flex;flex:1;min-width:0;align-items:center;gap:10px;text-align:left" ${cd?'disabled':''}><div class="tx"><b>${n}</b><span>${d}</span></div><span class="chip ${cd?'gray':''}">${cd?dur(cd)+' 뒤':tag}</span></button>${k!=='timing'?`<button class="btn small ghost" data-a="rank" data-v="${k}">랭킹</button>`:''}</div>`}).join('')}</div>`);
+  openSheet(`<h2>교육: 어떤 공부를 할까요?</h2><p class="lead">잘할수록 똑똑함과 코인을 더 많이 받아요. 교육마다 <b>하루 5번</b>까지 할 수 있어요. 똑똑해지면 <b>재주</b>를 배워요. 똑똑 Lv.${statLv(v.smart)} 카드 짝 맞추기는 마을 랭킹이 있어요.</p><div class="list">${G.map(([k,n,d,tag])=>{const cd=v.cd['tr_'+k]>now()?v.cd['tr_'+k]-now():0;return`<div class="item" style="flex-wrap:wrap"><button data-a="tgame" data-v="${k}" style="display:flex;flex:1;min-width:0;align-items:center;gap:10px;text-align:left" ${cd?'disabled':''}><div class="tx"><b>${n}</b><span>${d}</span></div><span class="chip ${cd?'gray':''}">${cd?'내일 다시':`${tag} · ${dayLeft(v,'tr_'+k)}번 남음`}</span></button>${k!=='timing'?`<button class="btn small ghost" data-a="rank" data-v="${k}">랭킹</button>`:''}</div>`}).join('')}</div>${tricksPanel(v)}`);
 }
 async function trainReward(v,smart,coins,xpN,mood,game){
   S.pendingFx='train';
   qEvent('train');
-  await catTx(v.id,(c,res)=>{c.smart=clamp(c.smart+smart);c.st.energy=clamp(c.st.energy-8);c.st.hunger=clamp(c.st.hunger-8);c.st.mood=clamp(c.st.mood+(mood||0));c.neglect=0;c.cd['tr_'+(game||'timing')]=now()+5*MIN;bumpTr(c,{train:1});res.coins=coins;xp(c,res,xpN)});
+  await catTx(v.id,(c,res)=>{c.smart=Math.min(999,(c.smart||0)+smart);c.st.energy=clamp(c.st.energy-8);c.st.hunger=clamp(c.st.hunger-8);c.st.mood=clamp(c.st.mood+(mood||0));c.neglect=0;dayUse(c,'tr_'+(game||'timing'));bumpTr(c,{train:1});res.coins=Math.round(coins*1.3);xp(c,res,xpN)});
 }
 function matchGame(){
   const v=checkTrain('train','match');if(!v)return;
@@ -1912,8 +1934,8 @@ function timingGame(){
     const hit=pos>=z0&&pos<=z0+zoneW;if(hit)ok++;round++;
     $('#ok').textContent='성공 '+ok;$('#cm').textContent=hit?'잘했어!':'딴짓...';
     if(round>=3){active=false;cancelAnimationFrame(raf);
-      const coins=ok*20;
-      await catTx(v.id,(c,res)=>{c.smart=clamp(c.smart+ok*1.5);c.st.energy=clamp(c.st.energy-8);c.st.hunger=clamp(c.st.hunger-8);if(!ok)c.st.mood=clamp(c.st.mood-5);c.neglect=0;c.cd.tr_timing=now()+5*MIN;bumpTr(c,{train:1});res.coins=coins;xp(c,res,6+ok*5)});qEvent('train');S.pendingFx='train';
+      const coins=Math.round(ok*20*1.3);
+      await catTx(v.id,(c,res)=>{c.smart=Math.min(999,(c.smart||0)+ok*1.5);c.st.energy=clamp(c.st.energy-8);c.st.hunger=clamp(c.st.hunger-8);if(!ok)c.st.mood=clamp(c.st.mood-5);c.neglect=0;dayUse(c,'tr_timing');bumpTr(c,{train:1});res.coins=coins;xp(c,res,6+ok*5)});qEvent('train');S.pendingFx='train';
       $('#tr').textContent='끝';$('#cm').textContent=ok===3?'천재냥!':ok?`${ok}번 성공!`:'다음엔 잘할 거야';
       $('#go').textContent=`닫기 (똑똑함 +${ok*1.5} · ${coins}코인)`;$('#go').onclick=closeSheet;return}
     $('#tr').textContent=(round+1)+' / 3';active=false;setTimeout(()=>{active=true;setZone();loop()},700);
@@ -2207,10 +2229,10 @@ function viewVisit(){
   const book=Object.entries(u.book||{}).map(([k,b])=>Object.assign({k},b)).sort((a,b)=>b.at-a.at).slice(0,40);
   const myToday=book.filter(b=>b.by===S.me&&kstDay(b.at)===D).length;
   const ov=!mine&&userV(u)!==myV();
-  return`<div class="row" style="justify-content:space-between"><h2>${esc(u.name)}의 집${ov?` <span class="chip">${esc(vilNameOf(userV(u)))} 주민</span>`:''}</h2><button class="btn small ghost" data-a="go" data-v="${mine?'home':'plaza'}">${mine?'우리집으로':'광장으로'}</button></div>
+  return`<div class="row" style="justify-content:space-between"><h2>${esc(u.name)}의 집${champsOf(o).map(g=>` <span class="chip gold">👑 ${RANKG[g].n} 챔피언</span>`).join('')}${ov?` <span class="chip">${esc(vilNameOf(userV(u)))} 주민</span>`:''}</h2><button class="btn small ghost" data-a="go" data-v="${mine?'home':'plaza'}">${mine?'우리집으로':'광장으로'}</button></div>
   <p class="grow" style="margin:0">오늘 방문 ${today}명 · 누적 방문 ${total}명</p>
-  <div class="scene">${roomScene(u)}${cats.map((c,i)=>`<div class="catwrap" style="left:${posx[i]}%;width:${i?(c.stage==='kitten'?18:22):30}%;bottom:${i?6:4}%;z-index:${i?1:2};cursor:default">${c._tag?`<span class="kidtag">${esc(c.name)} · ${c._tag}</span>`:''}${c.status==='runaway'?'':catSVG(c,{expr:c.sleepUntil>now()?'sleep':'normal'})}</div>`).join('')}</div>
-  ${!mine&&santaOn()?((me().santa||{}).dl||{})[o]?'<p class="grow" style="margin:8px 0 0;text-align:center">🎁 이 집 트리 밑에 선물을 놓았어요</p>':`<button class="btn block" style="margin-top:8px;background:#d6332f" data-a="santadl" data-v="${o}">🎅 트리 밑에 선물 놓기</button>`:''}<div class="row" style="margin-top:8px"><button class="btn small ghost" style="flex:1" data-a="dex" data-v="${o}">🐟 ${mine?'내':esc(u.name)+'님의'} 낚시 도감 (${FISHDEX.filter(x=>myDex(o)[x.k]).length}/${FISHDEX.length})</button></div>
+  <div class="scene">${roomScene(u)}${cats.map((c,i)=>`<div class="catwrap" data-cid="${c.id}" style="left:${posx[i]}%;width:${i?(c.stage==='kitten'?18:22):30}%;bottom:${i?6:4}%;z-index:${i?1:2};cursor:default">${c._tag?`<span class="kidtag">${esc(c.name)} · ${c._tag}</span>`:''}${c.status==='runaway'?'':catSVG(c,{expr:c.sleepUntil>now()?'sleep':'normal'})}</div>`).join('')}</div>
+  ${!mine&&cats[0]&&tricksOf(cats[0]).length?`<button class="btn block ghost" style="margin-top:8px" data-a="trickvis" data-v="${cats[0].id}">🎪 ${esc(cats[0].name)}, 재주 보여줘!</button>`:''}${!mine&&santaOn()?((me().santa||{}).dl||{})[o]?'<p class="grow" style="margin:8px 0 0;text-align:center">🎁 이 집 트리 밑에 선물을 놓았어요</p>':`<button class="btn block" style="margin-top:8px;background:#d6332f" data-a="santadl" data-v="${o}">🎅 트리 밑에 선물 놓기</button>`:''}<div class="row" style="margin-top:8px"><button class="btn small ghost" style="flex:1" data-a="dex" data-v="${o}">🐟 ${mine?'내':esc(u.name)+'님의'} 낚시 도감 (${FISHDEX.filter(x=>myDex(o)[x.k]).length}/${FISHDEX.length})</button></div>
   <div class="sect">방명록 · ${book.length}개</div>
   ${mine?'':`<div class="panel stack"><textarea id="bookt" maxlength="100" rows="2" placeholder="${esc(u.name)}님에게 한마디 (100자까지)" aria-label="방명록 내용" style="width:100%;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;font-family:var(--body);font-size:16px;resize:none"></textarea><div class="row"><span class="grow" style="flex:1">오늘 이 집에 ${myToday}/2개 남겼어요</span><button class="btn small" data-a="bookw" data-v="${o}" ${myToday>=2?'disabled':''}>남기기</button></div></div>`}
   ${book.length?`<div class="list">${book.map(b=>{const re=Object.entries(b.re||{}).map(([k,r])=>Object.assign({k},r)).sort((x,y)=>x.at-y.at);const canRe=mine||b.by===S.me;
@@ -3302,7 +3324,7 @@ function fishGame(){
       $('#fcatch').insertAdjacentHTML('afterbegin',`<div class="item" style="background:#ffe3e3;border-color:#ffc4c4"><div class="thumb" style="width:40px;height:40px;flex-basis:40px">${fishPic('shark')}</div><div class="tx"><b>상어에게 물렸어요!</b><span>${c?esc(c.name):'고양이'}${c?iGa(c.name).slice(-1):'가'} 다쳤어요. 알약을 먹여 주세요.</span></div></div>`);
       document.querySelector('.pond').classList.add('shake');setTimeout(()=>{const pd=$('.pond');if(pd)pd.classList.remove('shake')},600);
       ok=false;fish=null}
-    else if(ok&&fish.esc&&Math.random()<fish.esc){msg(`앗! ${fish.n}${iGa(fish.n).slice(-1)} 줄을 끊고 도망갔어요`);ok=false;fish=null}
+    else if(ok&&fish.esc&&Math.random()<fish.esc*(1-Math.min(.3,((activeCat()||{}).strong||0)/1000))){msg(`앗! ${fish.n}${iGa(fish.n).slice(-1)} 줄을 끊고 도망갔어요`);ok=false;fish=null}
     if(ok){const sz=Math.round(fish.sz[0]+Math.random()*(fish.sz[1]-fish.sz[0]));let rec=false,newDex=false;const vFirst=!vDex()[fish.k];const cn=(activeCat()||{}).name||'';
       await Store.tx('users/'+S.me,u=>{if(!u)return u;u.fish=u.fish||{};u.fish.cnt=(u.fish.cnt||0)+1;u.fish.best=u.fish.best||{};rec=false;newDex=!u.fish.best[fish.k]&&!(u.fish.dex&&u.fish.dex[fish.k]);if(!u.fish.best[fish.k]||sz>u.fish.best[fish.k]){u.fish.best[fish.k]=sz;rec=true}
         u.fish.dex=u.fish.dex||{};const d=u.fish.dex[fish.k]||{at:now(),n:0,cat:cn};d.n=(d.n||0)+1;if(sz>(d.max||0)){d.max=sz;d.mcat=cn}u.fish.dex[fish.k]=d;
@@ -3447,15 +3469,15 @@ function viewHome(){
   ${wxb}
   ${c.sick?`<div class="panel row" style="background:#ffe3e3;border-color:#ffc4c4;gap:10px;padding:10px 12px"><span style="flex:1;min-width:0;font-size:.9rem"><b style="font-family:var(--display);font-weight:400;color:#c43d3d">${esc(c.name)}${iGa(c.name).slice(-1)} 아파요 (${SICK[c.sick.k]||'감기'})</b><br>기분이 빨리 떨어지고 놀 수 없어요.${c.sick.k==='skin'?' 목욕을 자주 시켜 주세요.':c.sick.k==='bite'?' 낚시하다 상어에게 물렸어요. 알약을 먹여야 나아요.':''}</span><button class="btn small" data-a="pill">알약 먹이기 · ${(u.inv||{}).pill||0}개</button></div>`:''}
   <div class="panel stack"><div class="stats">${statBar('배부름',c.st.hunger,'var(--hunger)')}${statBar('기분',c.st.mood,'var(--mood)')}${statBar('청결',c.st.clean,'var(--clean)')}${statBar('기력',c.st.energy,'var(--energy)')}</div>
-  <div class="meta"><div class="chips">${pers.map((p,i)=>`<span class="chip ${i?'':'pink'}">${p}</span>`).join('')}<span class="chip gold num">애정 ${Math.floor(c.aff)}</span><span class="chip gold num">인기도 ${c.pop||0}</span><span class="chip num">똑똑 ${Math.floor(c.smart)}</span><span class="chip num">튼튼 ${Math.floor(c.strong)}</span>${tasteChips(c,true)}${famChips(c)}</div>
+  <div class="meta"><div class="chips">${pers.map((p,i)=>`<span class="chip ${i?'':'pink'}">${p}</span>`).join('')}<span class="chip gold num">애정 ${Math.floor(c.aff)}</span><span class="chip gold num">인기도 ${c.pop||0}</span><span class="chip num">똑똑 Lv.${statLv(c.smart)}</span><span class="chip num">튼튼 Lv.${statLv(c.strong)}</span>${tasteChips(c,true)}${famChips(c)}</div>
   <div class="xp num">Lv.${c.lv}<div class="bar"><i style="width:${c.xp/need(c.lv)*100}%;background:var(--gold)"></i></div>${Math.floor(c.xp)}/${need(c.lv)}</div>
   <div class="grow"><b style="font-family:var(--display);font-weight:400;color:var(--pink-d)">성격: ${PT[ptypeOf(c)].n}</b> · ${PT[ptypeOf(c)].d}. 대하는 방식에 따라 성격이 바뀌어요.</div>
   ${g?`<div class="grow">다음 성장(${STAGE[g.to]}): Lv.${g.lv} 이상 · 태어난 지 ${g.day}일째부터 — 지금 Lv.${c.lv}, ${ageDays(c)}일째</div>`:'<div class="grow">다 자란 어른냥이에요. 광장에서 짝을 찾아볼 수 있어요.</div>'}</div></div>
   <div class="actions">
    <button class="act" data-a="food" ${dis}><span class="ic" style="background:#fff0e0;color:#d9822b">${I.bowl}</span>밥주기</button>
    <button class="act" data-a="playmenu" ${dis}>${(c.cd.play>t&&c.cd.ball>t)?cdTxt('ball'):''}<span class="ic" style="background:var(--pink-l);color:var(--pink-d)">${I.yarn}</span>놀아주기</button>
-   <button class="act" data-a="train" ${dis}>${(['timing','match'].every(k=>c.cd['tr_'+k]>t)?`<small class="num">${Math.ceil((Math.min(...['timing','match'].map(k=>c.cd['tr_'+k]))-t)/MIN)}분</small>`:'')}<span class="ic" style="background:#ece6fb;color:#7b62c4">${I.cap}</span>교육</button>
-   <button class="act" data-a="exercise" ${dis}>${['mouse','fishc'].every(k=>c.cd['ex_'+k]>t)?`<small class="num">${Math.ceil((Math.min(...['mouse','fishc'].map(k=>c.cd['ex_'+k]))-t)/MIN)}분</small>`:''}<span class="ic" style="background:#e3f5dc;color:#4c9a3c">${I.dumbbell}</span>운동</button>
+   <button class="act" data-a="train" ${dis}>${(['timing','match'].every(k=>c.cd['tr_'+k]>t)?'<small>내일</small>':'')}<span class="ic" style="background:#ece6fb;color:#7b62c4">${I.cap}</span>교육</button>
+   <button class="act" data-a="exercise" ${dis}>${['mouse','fishc'].every(k=>c.cd['ex_'+k]>t)?'<small>내일</small>':''}<span class="ic" style="background:#e3f5dc;color:#4c9a3c">${I.dumbbell}</span>운동</button>
    <button class="act" data-a="bath" ${dis}><span class="ic" style="background:#e0f2fb;color:#3b95c4">${I.bath}</span>목욕</button>
    ${sleeping?`<button class="act" data-a="wake"><span class="ic" style="background:#e7e8f7;color:#5b5ea6">${I.moon}</span>깨우기<small class="num">${Math.round(c.st.energy)}%</small></button>`:`<button class="act" data-a="nap"><span class="ic" style="background:#e7e8f7;color:#5b5ea6">${I.moon}</span>낮잠</button>`}
    <button class="act" data-a="deco"><span class="ic" style="background:#fff3cf;color:#c58a10">${I.sparkle}</span>꾸미기</button>
@@ -3859,6 +3881,9 @@ document.addEventListener('click',async e=>{
     case'weat':await wedEat(v,el.dataset.k);break;
     case'wpetal':S.petal=now()+3500;render();setTimeout(()=>{if(S.view==='wedding')render()},3600);break;
     case'xbox':await openXbox(+v);break;
+    case'trickvis':await trickVisit(v);break;
+    case'trickshow':trickShow(v);break;
+    case'trickagain':trickAgain(v);break;
     case'santadl':await santaDeliver(v);break;
     case'santa25':await santaXday();break;
     case'leaf':await pickLeaf(+v);break;
