@@ -3070,7 +3070,7 @@ function gogumaGame(){
 
 /* ================= christmas ================= */
 const isXmas=()=>{try{if(localStorage.getItem('nyang-xmas')==='1')return true}catch(e){}return new Date(now()+9*HOUR).getUTCMonth()===11};
-const XBOX_HRS=[0,12,18],XMAS_GOAL=45;
+const XBOX_HRS=[9,11,15],XMAS_GOAL=45;
 const XSTEP=[[12,['antlers']],[27,['rednose']],[45,['deersuit','rudolph']]],SANTA_SET=['santagp','santabeard','santacoat'],SANTA_N=3;
 const santaOn=()=>{try{if(localStorage.getItem('nyang-santa')==='1')return true}catch(e){}const d=kstDay();return d.slice(5,7)==='12'&&+d.slice(8)>=20&&+d.slice(8)<=25};
 const isXday=()=>{try{if(localStorage.getItem('nyang-santa')==='1')return true}catch(e){}return kstDay().slice(5)==='12-25'};
@@ -3124,7 +3124,7 @@ async function openXbox(i){
 }
 function viewXmas(){
   const st=xmasState(),B=xboxes(),own=((me().inv||{}).rudolph);const c=activeCat();
-  return`<div class="panel stack" style="position:relative;overflow:hidden;background:linear-gradient(180deg,#eaf4fb,#fff)">${snowHTML(18)}<h2 style="color:#c0392b">메리 크리스마스!</h2><p class="lead" style="margin:0">12월 한 달 동안 광장에 <b>선물상자</b>가 숨어 있어요. 하루 3개 (0시 · 12시 · 18시에 하나씩) 나타나고, 친구마다 위치가 달라요.</p>
+  return`<div class="panel stack" style="position:relative;overflow:hidden;background:linear-gradient(180deg,#eaf4fb,#fff)">${snowHTML(18)}<h2 style="color:#c0392b">메리 크리스마스!</h2><p class="lead" style="margin:0">12월 한 달 동안 광장에 <b>선물상자</b>가 숨어 있어요. 하루 3개 (9시 · 11시 · 15시에 하나씩) 나타나고, 친구마다 위치가 달라요.</p>
   <div class="row" style="align-items:flex-end;gap:12px"><div style="width:40%">${c?catSVG(Object.assign({},live(c),{eq:Object.assign({},c.eq,{hat:'antlers',face:'rednose',body:'deersuit',mpet:'rudolph'})})):''}</div><div style="flex:1"><b style="font-family:var(--display);font-weight:400;font-size:1.1rem">루돌프 변신</b><p class="grow" style="margin:2px 0 6px">선물상자를 모으면 뿔 → 빨간 코 → 멜빵복과 루돌프 미니펫</p><div class="bar" style="height:9px"><i style="width:${Math.min(100,st.n/XMAS_GOAL*100)}%;background:#e2453c"></i></div><p class="num" style="margin:4px 0 0">${own?'<b style="color:#2f9e6e">변신 완료!</b> 꾸미기에서 입혀 보세요':`${st.n} / ${XMAS_GOAL}`}</p></div></div>${xStepHTML(st.n)}</div>
   ${(()=>{const u=me(),x=u.santa||{},dl=Object.keys(x.dl||{}),has=SANTA_SET.every(k=>(u.inv||{})[k]),on=santaOn();return`<div class="sect">🎅 산타 선물 배달 <span class="chip">12/20 ~ 12/25</span></div><div class="panel stack"><div class="row" style="align-items:flex-end;gap:12px"><div style="width:34%">${c?catSVG(Object.assign({},live(c),{eq:Object.assign({},c.eq,{hat:'santagp',face:'santabeard',body:'santacoat',mpet:null})})):''}</div><div style="flex:1"><b style="font-family:var(--display);font-weight:400;font-size:1.1rem">산타 할아버지 복장</b><p class="grow" style="margin:2px 0 6px">${on?`친구 집에 놀러 가서 <b>트리 밑에 선물 놓기</b>를 눌러 주세요. 서로 다른 친구 ${SANTA_N}명에게 배달하면 모자·수염 안경·코트를 받아요. 받은 친구는 60코인 선물을 열어요.`:`12월 20일부터 25일까지 친구 집에 선물을 배달하면 받을 수 있어요.`}</p><div class="bar" style="height:9px"><i style="width:${Math.min(100,dl.length/SANTA_N*100)}%;background:#e2453c"></i></div><p class="num" style="margin:4px 0 0">${has?'<b style="color:#2f9e6e">산타 할아버지 완성!</b>':`배달 ${Math.min(dl.length,SANTA_N)} / ${SANTA_N}`}</p></div></div>
   ${isXday()&&!x.b25&&!has?'<button class="btn block" data-a="santa25">🎄 크리스마스 선물 받기 (산타 복장 1개)</button>':''}</div>`})()}
