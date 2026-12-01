@@ -604,7 +604,7 @@ html.noscroll,html.noscroll body{overflow:hidden}
 .fbite{position:absolute;font-family:var(--display);font-size:2.2rem;color:#e2453c;transform:translate(-50%,-100%);animation:pop .25s}
 .subtabs{margin-top:-4px}.subtabs button{font-size:.86rem;padding:6px 12px;background:transparent;border:1.5px solid var(--line)}.subtabs button.on{background:var(--pink-l);color:var(--pink-d);border-color:var(--pink)}
 .catwrap svg.tk-paw,.catwrap svg.tk-bang,.catwrap svg.tk-spin,.catwrap svg.tk-jump,.catwrap svg.tk-flip,.catwrap svg.tk-hand{transform-origin:50% 75%}
-.catwrap svg.tk-paw{animation:tkpaw 1.2s ease-in-out}@keyframes tkpaw{0%,100%{transform:none}20%{transform:rotate(-9deg) translateY(-4px)}45%{transform:rotate(7deg)}70%{transform:rotate(-6deg) translateY(-3px)}}
+.catwrap svg.tk-paw,.catwrap svg.tk-high5{animation:tkpaw 1.8s ease-in-out}@keyframes tkpaw{0%,100%{transform:none}20%{transform:rotate(-9deg) translateY(-4px)}45%{transform:rotate(7deg)}70%{transform:rotate(-6deg) translateY(-3px)}}
 .catwrap svg.tk-bang{animation:tkbang 1.5s ease-in-out}@keyframes tkbang{0%{transform:none}25%,70%{transform:rotate(-88deg) translateY(6px)}100%{transform:none}}
 .catwrap svg.tk-spin{animation:tkspin 1s ease-in-out}@keyframes tkspin{0%{transform:none}100%{transform:rotate(360deg)}}
 .catwrap svg.tk-jump{animation:tkjump .9s cubic-bezier(.3,.7,.4,1)}@keyframes tkjump{0%,100%{transform:none}45%{transform:translateY(-38%) scale(1.04)}}
@@ -634,7 +634,7 @@ const DAYMAX=5,statLv=x=>Math.floor((x||0)/10);
 const nextKstMid=()=>{const d=new Date(now()+9*HOUR);d.setUTCHours(24,0,0,0);return d.getTime()-9*HOUR};
 function dayUse(c,k){const D=kstDay();if(!c.dn||c.dn.d!==D)c.dn={d:D};c.dn[k]=(c.dn[k]||0)+1;c.cd[k]=c.dn[k]>=DAYMAX?nextKstMid():0;return c.dn[k]}
 const dayLeft=(c,k)=>DAYMAX-((c.dn&&c.dn.d===kstDay()&&c.dn[k])||0);
-const TRICKS=[[15,'손','paw','손! 🐾'],[30,'하이파이브','paw','하이파이브! ✋'],[50,'빵야','bang','빵야! 💥'],[80,'빙글빙글','spin','빙글빙글~ 🌀'],[120,'점프','jump','폴짝! ⭐'],[180,'공중제비','flip','공중제비! 🤸'],[250,'물구나무','hand','물구나무 성공! 🙃']];
+const TRICKS=[[15,'손','paw','손! 🐾'],[30,'하이파이브','high5','하이파이브! ✋'],[50,'빵야','bang','빵야! 💥'],[80,'빙글빙글','spin','빙글빙글~ 🌀'],[120,'점프','jump','폴짝! ⭐'],[180,'공중제비','flip','공중제비! 🤸'],[250,'물구나무','hand','물구나무 성공! 🙃']];
 const tricksOf=c=>TRICKS.filter(([n])=>(c.smart||0)>=n);
 const SM_TITLE=[[300,'대천재냥'],[200,'교수냥'],[100,'박사냥']],SG_TITLE=[[300,'헤라클레스냥'],[200,'철인냥'],[100,'근육대장']];
 const ownerKey=n=>n.trim().toLowerCase().replace(/[.$#\[\]\/\s]/g,'_');
@@ -1070,6 +1070,18 @@ const FX={
   galaxy:id=>`<defs><radialGradient id="${id}fx" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#6d5bd0"/><stop offset=".6" stop-color="#2c2a6b"/><stop offset="1" stop-color="#141433"/></radialGradient></defs><rect x="0" y="0" width="200" height="220" fill="url(#${id}fx)" opacity=".62"/>${[[60,60],[90,80],[130,58],[118,104],[72,112],[100,150],[80,170],[130,170],[150,140],[56,150],[140,90],[105,48]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3?1.1:1.9}" fill="#fff" opacity=".9"/>`).join('')}`,
 };
 const FX_N={silver:'은빛 반짝이',gold:'금빛 반짝이',lavender:'라벤더 반짝이',rainbow:'무지개',aurora:'오로라',galaxy:'은하수'};
+function trickFX(k,g){
+  const hand=(x,y,rot)=>`<g transform="translate(${x},${y}) rotate(${rot})"><path d="M-9,-14 Q-11,-2 -9,10 L9,10 Q12,0 10,-12 Q9,-18 5,-16 L5,-6 L3,-20 Q0,-24 -2,-20 L-2,-6 L-4,-18 Q-7,-21 -9,-14Z" fill="#ffd9b8" stroke="#d9a47c" stroke-width="1.6" stroke-linejoin="round"/><path d="M-9,-2 Q-17,-6 -15,0 Q-12,6 -8,6" fill="#ffd9b8" stroke="#d9a47c" stroke-width="1.6"/><rect x="-11" y="9" width="22" height="16" rx="3" fill="#8cc4f0" stroke="#5f9fcf" stroke-width="1.4"/></g>`;
+  const arm=(px,py)=>{const sx=100+g.brx*.5,sy=g.by-g.bry*.3;return`<path d="M${sx},${sy} Q${(sx+px)/2+6},${(sy+py)/2+6} ${px},${py}" stroke="${g.line}" stroke-width="19" fill="none" stroke-linecap="round"/><path d="M${sx},${sy} Q${(sx+px)/2+6},${(sy+py)/2+6} ${px},${py}" stroke="${g.coat}" stroke-width="14" fill="none" stroke-linecap="round"/><circle cx="${px}" cy="${py}" r="11" fill="${g.coat}" stroke="${g.line}" stroke-width="2.5"/><ellipse cx="${px}" cy="${py+2.5}" rx="4.6" ry="3.6" fill="#ff9fb3"/>${[[-5.5,-3.5],[0,-6],[5.5,-3.5]].map(([dx,dy])=>`<circle cx="${px+dx}" cy="${py+dy}" r="2.1" fill="#ff9fb3"/>`).join('')}`};
+  if(k==='paw'){const px=100+g.brx+10,py=g.by-g.bry*.2;return arm(px,py)+hand(px+20,py+9,-70)}
+  if(k==='high5'){const px=100+g.brx+12,py=92;return arm(px,py)+hand(px+20,py-14,-130)+`<g fill="#ffd166">${[[px+4,py-26],[px+30,py-30],[px+34,py-4]].map(([x,y])=>`<path d="M${x},${y-5} l1.5,3.5 3.5,1.5 -3.5,1.5 -1.5,3.5 -1.5,-3.5 -3.5,-1.5 3.5,-1.5z"/>`).join('')}</g>`}
+  if(k==='bang')return`<g transform="translate(150,52)"><path d="M0,-18 L5,-7 17,-10 9,0 18,9 5,7 0,19 -4,7 -17,10 -9,0 -17,-10 -4,-7Z" fill="#ffd166" stroke="#e0a02a" stroke-width="1.6"/><text x="0" y="4.5" font-size="11" font-weight="700" text-anchor="middle" fill="#d6332f">빵!</text></g>`;
+  if(k==='spin')return`<g fill="none" stroke="#9fc4e0" stroke-width="3" stroke-linecap="round" opacity=".8"><path d="M38,150 Q20,110 44,72"/><path d="M162,150 Q180,110 156,72"/><path d="M56,190 Q100,206 144,190"/></g>`;
+  if(k==='jump')return`<g fill="#e9e3d8" opacity=".85">${[[64,200,7],[80,204,5],[120,204,5],[136,200,7]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g><g fill="#ffd166">${[[40,90],[160,80],[150,140]].map(([x,y])=>`<path d="M${x},${y-6} l1.8,4.2 4.2,1.8 -4.2,1.8 -1.8,4.2 -1.8,-4.2 -4.2,-1.8 4.2,-1.8z"/>`).join('')}</g>`;
+  if(k==='flip')return`<g fill="#ffb3c6">${[[36,70],[166,64],[30,150],[170,150],[100,26]].map(([x,y])=>`<path d="M${x},${y-6} l1.8,4.2 4.2,1.8 -4.2,1.8 -1.8,4.2 -1.8,-4.2 -4.2,-1.8 4.2,-1.8z"/>`).join('')}</g>`;
+  if(k==='hand')return`<path d="M150,70 q-5,8 0,11 q5,-3 0,-11z" fill="#8cc4f0" stroke="#5fa3d6" stroke-width="1"/><g fill="#ffd166">${[[40,120],[164,120]].map(([x,y])=>`<path d="M${x},${y-6} l1.8,4.2 4.2,1.8 -4.2,1.8 -1.8,4.2 -1.8,-4.2 -4.2,-1.8 4.2,-1.8z"/>`).join('')}</g>`;
+  return'';
+}
 function catSVG(c,o={}){
   const L=c.look,id='k'+(++svgN);
   const stage=c.stage||'adult',kid=stage==='kitten';
@@ -1325,7 +1337,7 @@ ${ear?both(`<path d="${ear[0]}" fill="${P==='point'?pc:coat}" stroke="${line}" s
 ${capeBack}<ellipse cx="100" cy="${by}" rx="${brx}" ry="${bry}" fill="${coat}" stroke="${line}" stroke-width="3"/>
 <g clip-path="url(#${id}b)">${pat}</g>
 ${(()=>{const pg=c.preg;if(!pg||!pg.due)return'';const q=Math.max(0,Math.min(1,(now()-pg.at)/(pg.due-pg.at)));const bx=brx*(.5+.32*q),bh=bry*(.42+.3*q),cy=by+bry*.28;return`<ellipse cx="100" cy="${cy}" rx="${bx}" ry="${bh}" fill="${coat}" stroke="${line}" stroke-width="2.5"/><ellipse cx="100" cy="${cy+bh*.1}" rx="${bx*.7}" ry="${bh*.68}" fill="${shade(coat,.22)}" opacity=".7"/>${q>.4?`<path d="M100,${cy+2} c-3,-5 -9,-2 -6,3 l6,6 6,-6 c3,-5 -3,-8 -6,-3z" fill="#ff8fab" opacity=".85"/>`:''}${q>.6?`<path d="M146,62 q-5,8 0,11 q5,-3 0,-11z" fill="#8cc4f0" stroke="#5fa3d6" stroke-width="1"/>`:''}`})()}${(!c.preg||o.eq)&&eq.body&&clothes[eq.body]||''}
-${eq.body==='snowman'&&(!c.preg||o.eq)?'':both(`<ellipse cx="${100-pawDX}" cy="${pawY}" rx="12" ry="8" fill="${coat}" stroke="${line}" stroke-width="2.5"/>`)+`<g clip-path="url(#${id}p)">${pat}</g>`}
+${eq.body==='snowman'&&(!c.preg||o.eq)?'':(o.trick==='paw'||o.trick==='high5')?`<clipPath id="${id}p1"><ellipse cx="${100-pawDX}" cy="${pawY}" rx="12" ry="8"/></clipPath><ellipse cx="${100-pawDX}" cy="${pawY}" rx="12" ry="8" fill="${coat}" stroke="${line}" stroke-width="2.5"/><g clip-path="url(#${id}p1)">${pat}</g>`:both(`<ellipse cx="${100-pawDX}" cy="${pawY}" rx="12" ry="8" fill="${coat}" stroke="${line}" stroke-width="2.5"/>`)+`<g clip-path="url(#${id}p)">${pat}</g>`}
 <ellipse cx="100" cy="92" rx="52" ry="45" fill="${coat}" stroke="${line}" stroke-width="3"/>
 <g clip-path="url(#${id}h)">${pat}</g>
 ${L.blush!==false?both(`<ellipse cx="66" cy="110" rx="9" ry="5" fill="#ff9fb3" opacity=".55"/>`):''}
@@ -1333,7 +1345,7 @@ ${L.blush!==false?both(`<ellipse cx="66" cy="110" rx="9" ry="5" fill="#ff9fb3" o
 <path d="M95,106 L105,106 L100,111.5 Z" fill="${L.nose}" stroke="${L.nose}" stroke-width="2.5" stroke-linejoin="round"/>
 <path d="M100,112 Q96,118 91,115 M100,112 Q104,118 109,115" stroke="${ink}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
 ${both(`<path d="M58,106 L36,102 M58,112 L37,115" stroke="${ink}" stroke-width="1.6" opacity=".55" stroke-linecap="round"/>`)}
-${eq.wig&&wigs[eq.wig]||''}${eq.neck&&necks[eq.neck]||''}${eq.face&&faces[eq.face]||''}${eq.hat&&hats[eq.hat]||''}${expr==='sick'?`<path d="M82,58 v10 M91,56 v12 M100,55 v12 M109,56 v12 M118,58 v10" stroke="#7fb3e8" stroke-width="2.5" opacity=".75" stroke-linecap="round"/><g transform="rotate(22 106 114)"><rect x="104" y="111" width="30" height="6" rx="3" fill="#fff" stroke="#9aa7bd" stroke-width="1.5"/><circle cx="134" cy="114" r="4.5" fill="#e2453c"/></g>`:''}
+${o.trick?trickFX(o.trick,{coat:(P==='point'||P==='tuxedo')?pc:coat,line,brx,bry,by,pawY,pawDX}):''}${eq.wig&&wigs[eq.wig]||''}${eq.neck&&necks[eq.neck]||''}${eq.face&&faces[eq.face]||''}${eq.hat&&hats[eq.hat]||''}${expr==='sick'?`<path d="M82,58 v10 M91,56 v12 M100,55 v12 M109,56 v12 M118,58 v10" stroke="#7fb3e8" stroke-width="2.5" opacity=".75" stroke-linecap="round"/><g transform="rotate(22 106 114)"><rect x="104" y="111" width="30" height="6" rx="3" fill="#fff" stroke="#9aa7bd" stroke-width="1.5"/><circle cx="134" cy="114" r="4.5" fill="#e2453c"/></g>`:''}
 </g>${eq.aura&&AF[eq.aura]||''}${eq.mpet==='rudolph'&&!o.nompet?rudolphSVG(o.still):''}</svg>`;
 }
 function MAPLE(x,y,s,c,rot=0){return`<g transform="translate(${x},${y}) rotate(${rot}) scale(${s})"><path d="M0,-10 L2.5,-4.5 L7,-6.5 L5.5,-1.5 L10,0 L5,3 L6.5,7 L1.6,5 L.8,11 L-.8,11 L-1.6,5 L-6.5,7 L-5,3 L-10,0 L-5.5,-1.5 L-7,-6.5 L-2.5,-4.5 Z" fill="${c}" stroke="${shade(c,-.35)}" stroke-width="1" stroke-linejoin="round"/></g>`}
@@ -1899,7 +1911,7 @@ function cupGame(){
   $('#cq').onclick=()=>finish();
 }
 function tricksPanel(v){const T=tricksOf(v),nx=TRICKS.find(([n])=>(v.smart||0)<n);return`<div class="sect">🎪 ${esc(v.name)}의 재주</div><div class="panel stack">${T.length?`<div class="row" style="flex-wrap:wrap;gap:6px">${T.map(x=>`<span class="chip pink">${x[1]}</span>`).join('')}</div><p class="grow" style="margin:0">친구가 우리 집에 놀러 오면 '재주 보여줘!'로 볼 수 있어요. 처음 본 친구마다 하루 한 번 인기도 +1</p><button class="btn small ghost" data-a="trickshow" data-v="${v.id}">재주 미리 보기</button>`:'<p class="grow" style="margin:0">아직 배운 재주가 없어요.</p>'}${nx?`<p class="grow" style="margin:0">다음 재주 <b>${nx[1]}</b> · 똑똑함 ${Math.floor(v.smart||0)} / ${nx[0]}</p><div class="bar" style="height:7px"><i style="width:${Math.min(100,(v.smart||0)/nx[0]*100)}%"></i></div>`:'<p class="grow" style="margin:0">모든 재주를 배웠어요! 🎉</p>'}</div>`}
-function playTrick(el,c){const T=tricksOf(c);if(!T.length)return null;const x=T[Math.floor(Math.random()*T.length)];const sv=el&&el.querySelector('svg');if(sv){sv.classList.remove(...[...sv.classList].filter(k=>k.startsWith('tk-')));void sv.getBoundingClientRect();sv.classList.add('tk-'+x[2]);setTimeout(()=>sv.classList.remove('tk-'+x[2]),1500)}return x}
+function playTrick(el,c){const T=tricksOf(c);if(!T.length)return null;const x=T[Math.floor(Math.random()*T.length)];const sv=el&&el.querySelector('svg');if(sv){if(el._tkT){clearTimeout(el._tkT);if(el._tkOld){const cur=el.querySelector('svg');if(cur)cur.outerHTML=el._tkOld}}const old=el.querySelector('svg').outerHTML;el._tkOld=old;const tmp=document.createElement('div');tmp.innerHTML=catSVG(live(c),{trick:x[2],expr:x[2]==='bang'?'ouch':'happy',still:true});const nv=tmp.firstElementChild;if(nv){nv.classList.add('tk-'+x[2]);el.querySelector('svg').replaceWith(nv)}el._tkT=setTimeout(()=>{const cur=el.querySelector('svg');if(cur&&el._tkOld)cur.outerHTML=el._tkOld;el._tkOld=null;el._tkT=0},x[2]==='paw'||x[2]==='high5'?1900:1600)}return x}
 async function trickVisit(id){const c=S.cats[id];if(!c)return;const x=playTrick(document.querySelector(`.catwrap[data-cid="${id}"]`),c);if(!x)return toast('아직 배운 재주가 없어요');const D=kstDay();let up=false;
   if(c.owner!==S.me){const r=await catTx(id,c=>{const v=c.tkv&&c.tkv.d===D?c.tkv:{d:D};if(v[S.me])return false;v[S.me]=1;c.tkv=v;c.pop=(c.pop||0)+1;up=true});}
   toast(`${c.name}: ${x[3]}${up?' · 인기도 +1':''}`,2600)}
