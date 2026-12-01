@@ -821,6 +821,8 @@ const ITEMS={
   cig:{n:'담배',t:'face',p:180,d:'동네 건달 · 연기가 몽글몽글 · 건달 두건과 짝꿍'},
   goldchain:{n:'굵은 금 체인',t:'neck',p:360,d:'동네 건달 · 가죽 재킷과 짝꿍'},
   leather:{n:'건달 가죽 재킷',t:'body',p:420,d:'동네 건달 · 건달 두건과 짝꿍'},
+  gradcap:{n:'졸업 학사모',t:'hat',p:0,ex:true,d:'냥이를 졸업시킨 집사에게 주는 기념 한정'},
+  memframe:{n:'추억 액자',t:'room',slot:'frame',p:0,ex:true,d:'가장 최근에 졸업한 냥이의 얼굴이 담겨요'},
   santa:{n:'산타 모자',t:'hat',p:340,d:'메리 크리스마스'},
   wizard:{n:'마법사 모자',t:'hat',p:480,s:2,d:'별이 반짝반짝'},
   pearl:{n:'진주 목걸이',t:'neck',p:300,d:'우아한 냥'},
@@ -941,9 +943,11 @@ for(const it of Object.values(ITEMS)){if(it.ex||it.wed||!['hat','neck','face','b
 for(const it of Object.values(ITEMS)){if(it.ex||!['hat','neck','face','body','aura','room','wig'].includes(it.t))continue;it.p=Math.round(it.p*1.07/10)*10}
 const STACK=new Set(['biscuit','bait','honey','rawgoguma','goguma','kibble','kibble10','pill','churu','fish','smelt','cake','dye','ring','adopt','wildflower','rose','sunflower','bouquet']);
 const FLOWER_IDS=['wildflower','rose','sunflower','bouquet'];
-const STAGE={kitten:'아기냥',junior:'청소년냥',adult:'어른냥'};
+const STAGE={kitten:'아기냥',junior:'청소년냥',adult:'어른냥',elder:'어르신냥'};
+const stageName=c=>c&&c.stage==='elder'?((c.look||{}).gender==='f'?'할머니냥':'할아버지냥'):STAGE[(c||{}).stage||'adult'];
+const LVMAX=40,ELDER_LV=35,ELDER_DAY=30;
 const need=lv=>40+lv*25;
-const MAX_CATS=8;
+const MAX_CATS=5;
 
 /* ================= cat model ================= */
 function randomLook(){
@@ -1041,10 +1045,11 @@ function personality(c){
 function growthNext(c){
   if(c.stage==='kitten')return{to:'junior',lv:5,day:2};
   if(c.stage==='junior')return{to:'adult',lv:12,day:5};
+  if(c.stage==='adult')return{to:'elder',lv:ELDER_LV,day:ELDER_DAY+1};
   return null;
 }
-function tryGrow(c){const g=growthNext(c);if(g&&c.lv>=g.lv&&(now()-c.born)>=(g.day-1)*DAY){c.stage=g.to;return STAGE[g.to]}return null}
-function addXP(c,n){c.xp+=n;let ups=0,coins=0;while(c.xp>=need(c.lv)){c.xp-=need(c.lv);c.lv++;ups++;coins+=60*c.lv}return{ups,coins}}
+function tryGrow(c){const g=growthNext(c);if(g&&c.lv>=g.lv&&(now()-c.born)>=(g.day-1)*DAY){c.stage=g.to;return stageName(c)}return null}
+function addXP(c,n){if(c.lv>=LVMAX){c.lv=LVMAX;c.xp=0;return{ups:0,coins:0}}c.xp+=n;let ups=0,coins=0;while(c.lv<LVMAX&&c.xp>=need(c.lv)){c.xp-=need(c.lv);c.lv++;ups++;coins+=60*c.lv}if(c.lv>=LVMAX)c.xp=0;return{ups,coins}}
 function inherit(a,b){
   const p=k=>Math.random()<.5?a[k]:b[k];
   const L={coat:p('coat'),pattern:p('pattern'),pcolor:p('pcolor'),eyeL:p('eyeL'),ear:p('ear'),tail:p('tail'),build:p('build'),nose:p('nose'),blush:p('blush'),gender:Math.random()<.5?'m':'f'};
@@ -1056,6 +1061,15 @@ function inherit(a,b){
 
 /* ================= cat drawing ================= */
 let svgN=0;
+const FX={
+  silver:id=>`<defs><linearGradient id="${id}fx" x1="0" y1="0" x2="1" y2="1">${[0,.18,.3,.5,.62,.8,1].map((o,i)=>`<stop offset="${o}" stop-color="#fff" stop-opacity="${i%2?.55:0}"/>`).join('')}</linearGradient></defs><rect x="0" y="0" width="200" height="220" fill="url(#${id}fx)"/><rect x="0" y="0" width="200" height="220" fill="#dfe6f0" opacity=".22"/>`,
+  gold:id=>`<defs><linearGradient id="${id}fx" x1="0" y1="0" x2="1" y2="1">${[0,.18,.3,.5,.62,.8,1].map((o,i)=>`<stop offset="${o}" stop-color="#fff3b0" stop-opacity="${i%2?.6:0}"/>`).join('')}</linearGradient></defs><rect x="0" y="0" width="200" height="220" fill="url(#${id}fx)"/><rect x="0" y="0" width="200" height="220" fill="#ffd45a" opacity=".18"/>`,
+  lavender:id=>`<defs><linearGradient id="${id}fx" x1="0" y1="0" x2="1" y2="1">${[0,.18,.3,.5,.62,.8,1].map((o,i)=>`<stop offset="${o}" stop-color="#efe4ff" stop-opacity="${i%2?.6:0}"/>`).join('')}</linearGradient></defs><rect x="0" y="0" width="200" height="220" fill="url(#${id}fx)"/><rect x="0" y="0" width="200" height="220" fill="#b79cf0" opacity=".25"/>`,
+  rainbow:id=>`<defs><linearGradient id="${id}fx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b6b"/><stop offset=".2" stop-color="#ffb347"/><stop offset=".4" stop-color="#ffe066"/><stop offset=".6" stop-color="#7fd18b"/><stop offset=".8" stop-color="#6fb7ff"/><stop offset="1" stop-color="#b98cff"/></linearGradient></defs><rect x="0" y="0" width="200" height="220" fill="url(#${id}fx)" opacity=".5"/>`,
+  aurora:id=>`<defs><linearGradient id="${id}fx" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ff0c9"/><stop offset=".45" stop-color="#6fc4ff"/><stop offset="1" stop-color="#c79bff"/></linearGradient></defs><rect x="0" y="0" width="200" height="220" fill="url(#${id}fx)" opacity=".5"/><path d="M20,60 Q60,40 100,70 T190,60 M10,150 Q70,120 110,160 T200,150" stroke="#fff" stroke-width="6" fill="none" opacity=".3"/>`,
+  galaxy:id=>`<defs><radialGradient id="${id}fx" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#6d5bd0"/><stop offset=".6" stop-color="#2c2a6b"/><stop offset="1" stop-color="#141433"/></radialGradient></defs><rect x="0" y="0" width="200" height="220" fill="url(#${id}fx)" opacity=".62"/>${[[60,60],[90,80],[130,58],[118,104],[72,112],[100,150],[80,170],[130,170],[150,140],[56,150],[140,90],[105,48]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3?1.1:1.9}" fill="#fff" opacity=".9"/>`).join('')}`,
+};
+const FX_N={silver:'은빛 반짝이',gold:'금빛 반짝이',lavender:'라벤더 반짝이',rainbow:'무지개',aurora:'오로라',galaxy:'은하수'};
 function catSVG(c,o={}){
   const L=c.look,id='k'+(++svgN);
   const stage=c.stage||'adult',kid=stage==='kitten';
@@ -1097,17 +1111,21 @@ function catSVG(c,o={}){
     const pts=[[-.5,-.1,8],[.35,-.3,6],[.6,.35,9],[-.3,.5,6],[0,.05,5]];
     pat+=pts.map(([u,v,r])=>{const[x,y]=B(u,v);return`<circle cx="${x}" cy="${y}" r="${r}" fill="${pc}"/>`}).join('');
     pat+=`<circle cx="70" cy="76" r="7" fill="${pc}"/><circle cx="128" cy="68" r="6" fill="${pc}"/>`;
+  }else if(P==='heart'||P==='star'){
+    const shp=(x,y,r)=>P==='heart'?`<path d="M${x},${y+r*.9} C${x-r*1.4},${y-r*.1} ${x-r*.8},${y-r*1.2} ${x},${y-r*.35} C${x+r*.8},${y-r*1.2} ${x+r*1.4},${y-r*.1} ${x},${y+r*.9}Z" fill="${pc}"/>`:`<path d="M${x},${y-r} L${x+r*.3},${y-r*.3} L${x+r},${y-r*.25} L${x+r*.45},${y+r*.2} L${x+r*.62},${y+r} L${x},${y+r*.55} L${x-r*.62},${y+r} L${x-r*.45},${y+r*.2} L${x-r},${y-r*.25} L${x-r*.3},${y-r*.3}Z" fill="${pc}"/>`;
+    pat+=[[-.5,-.1,9],[.4,-.3,7],[.55,.4,9],[-.3,.5,7],[0,.1,6]].map(([u,v,r])=>{const[x,y]=B(u,v);return shp(x,y,r)}).join('')+shp(70,72,8)+shp(130,66,7)+shp(100,56,5);
   }else if(P==='point'){
     pat+=`<ellipse cx="100" cy="106" rx="31" ry="25" fill="${pc}" opacity=".88"/>`;
     pat+=both(`<ellipse cx="${100-pawDX}" cy="${pawY}" rx="12" ry="8" fill="${pc}"/>`);
   }
+  if(L.fx&&FX[L.fx])pat+=FX[L.fx](id);
   const eyeR=kid?12.5:11, ey=93;
   const eye=(cx,col,side)=>{
     if(expr==='happy')return`<path d="M${cx-10},${ey+3} Q${cx},${ey-9} ${cx+10},${ey+3}" stroke="${ink}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
     if(expr==='sick')return`<path d="M${cx-10},${ey+1} Q${cx},${ey+7} ${cx+10},${ey+1}" stroke="${ink}" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M${cx-9},${ey-6} L${cx+9},${ey-3}" stroke="${ink}" stroke-width="2" opacity=".6" stroke-linecap="round" transform="${side<0?'':`scale(-1,1) translate(${-2*cx},0)`}"/>`;
     if(expr==='ouch')return side<0?`<path d="M${cx-8},${ey-8} L${cx+7},${ey} L${cx-8},${ey+8}" stroke="${ink}" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:`<path d="M${cx+8},${ey-8} L${cx-7},${ey} L${cx+8},${ey+8}" stroke="${ink}" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
     if(expr==='sleep')return`<path d="M${cx-10},${ey} Q${cx},${ey+8} ${cx+10},${ey}" stroke="${ink}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
-    let s=`<circle cx="${cx}" cy="${ey}" r="${eyeR}" fill="${col}" stroke="${shade(col,-.4)}" stroke-width="1.5"/><ellipse cx="${cx}" cy="${ey+1}" rx="${eyeR*.4}" ry="${eyeR*.68}" fill="#2c2433"/><circle cx="${cx+3.5}" cy="${ey-4}" r="3.3" fill="#fff"/><circle cx="${cx-3}" cy="${ey+4.5}" r="1.5" fill="#fff"/>`;
+    let s=`<circle cx="${cx}" cy="${ey}" r="${eyeR}" fill="${col}" stroke="${shade(col,-.4)}" stroke-width="1.5"/>${L.eyeFx==='heart'?`<path d="M${cx},${ey+eyeR*.62} C${cx-eyeR*.95},${ey-eyeR*.05} ${cx-eyeR*.55},${ey-eyeR*.8} ${cx},${ey-eyeR*.25} C${cx+eyeR*.55},${ey-eyeR*.8} ${cx+eyeR*.95},${ey-eyeR*.05} ${cx},${ey+eyeR*.62}Z" fill="#2c2433"/>`:`<ellipse cx="${cx}" cy="${ey+1}" rx="${eyeR*.4}" ry="${eyeR*.68}" fill="#2c2433"/>`}${L.eyeFx==='star'?`<path d="M${cx+3.5},${ey-8.4} l1.3,3.1 3.2,.3 -2.4,2.1 .8,3.2 -2.9,-1.7 -2.9,1.7 .8,-3.2 -2.4,-2.1 3.2,-.3z" fill="#fff"/><path d="M${cx-3.5},${ey+2.5} l.7,1.6 1.7,.2 -1.3,1.1 .4,1.7 -1.5,-.9 -1.5,.9 .4,-1.7 -1.3,-1.1 1.7,-.2z" fill="#fff"/>`:`<circle cx="${cx+3.5}" cy="${ey-4}" r="3.3" fill="#fff"/><circle cx="${cx-3}" cy="${ey+4.5}" r="1.5" fill="#fff"/>`}`;
     if(expr==='sulky'){const hc=P==='point'?pc:coat;const d=side<0?[-1,-4,1,1]:[1,1,-1,-4];
       s+=`<path d="M${cx-eyeR-2},${ey+(side<0?-4:1)} L${cx+eyeR+2},${ey+(side<0?1:-4)} L${cx+eyeR+2},${ey-eyeR-3} L${cx-eyeR-2},${ey-eyeR-3} Z" fill="${hc}"/><path d="M${cx-eyeR-1},${ey+(side<0?-4:1)} L${cx+eyeR+1},${ey+(side<0?1:-4)}" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`}
     return s;
@@ -1161,6 +1179,7 @@ function catSVG(c,o={}){
     bucket:`<path d="M34,72 Q36,58 58,58 L142,58 Q164,58 166,72 Q100,86 34,72Z" fill="#8b6a4f" stroke="#654a35" stroke-width="2.4" stroke-linejoin="round"/>${Array.from({length:14},(_,i)=>`<path d="M${42+i*9},${62+Math.abs(i-6.5)*.4} l${(i-6.5)*.9},${10}" stroke="#a5846a" stroke-width="1.6"/>`).join('')}<path d="M60,60 Q62,26 100,24 Q138,26 140,60 Q100,66 60,60Z" fill="#9c7a5d" stroke="#654a35" stroke-width="2.4" stroke-linejoin="round"/>${[70,79,88,100,112,121,130].map(x=>`<path d="M${x},${29+Math.abs(x-100)*.12} Q${x+(x-100)*.04},44 ${x+(x-100)*.05},60" stroke="#b39176" stroke-width="1.8" fill="none"/>`).join('')}<path d="M60.5,52 Q100,58 139.5,52 L140,59 Q100,65 60,59Z" fill="#f1e4d0"/><path d="M78,32 Q96,26 116,30" stroke="#c4a589" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>`,
     bowclip:`<g transform="translate(132,50) rotate(18)"><path d="M0,0 C-14,-16 -30,-12 -26,2 C-22,14 -8,10 0,0Z M0,0 C14,-16 30,-12 26,2 C22,14 8,10 0,0Z" fill="#ffb8cb" stroke="#e5809d" stroke-width="2" stroke-linejoin="round"/><path d="M-6,-4 C-14,-10 -22,-8 -22,-2 M6,-4 C14,-10 22,-8 22,-2" stroke="#fff" stroke-width="2" fill="none" opacity=".7" stroke-linecap="round"/><path d="M-3,3 L-12,22 L-6,20 L-4,26 Z M3,3 L12,22 L6,20 L4,26 Z" fill="#ffa3bb" stroke="#e5809d" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="0" cy="0" rx="5.5" ry="6.5" fill="#ff9ab4" stroke="#e5809d" stroke-width="1.8"/></g>`,
     thugband:`<path d="M48,72 Q46,26 100,24 Q154,26 152,72 Q100,62 48,72Z" fill="#26222e" stroke="#15121b" stroke-width="2.4" stroke-linejoin="round"/>${[[66,44],[84,34],[104,32],[124,38],[138,52],[60,60],[80,52],[100,46],[120,52],[136,64]].map(([x,y],i)=>`<g transform="translate(${x},${y}) rotate(${i*37})"><path d="M0,-3 q4,0 3,4 q-2,3 -5,0 q-1,-3 2,-4z" fill="none" stroke="#d9d4e0" stroke-width="1.2"/></g>`).join('')}<path d="M148,64 l20,-6 q4,6 -2,10 Z M148,66 l16,12 q-4,5 -9,1 Z" fill="#26222e" stroke="#15121b" stroke-width="2" stroke-linejoin="round"/><circle cx="149" cy="65" r="5" fill="#26222e" stroke="#15121b" stroke-width="2"/><g><rect x="59" y="82" width="36" height="25" rx="6" fill="#16131c"/><rect x="105" y="82" width="36" height="25" rx="6" fill="#16131c"/><path d="M94,91 h12" stroke="#16131c" stroke-width="3.4"/><path d="M61,90 L50,86 M139,90 L150,86" stroke="#16131c" stroke-width="3" stroke-linecap="round"/><path d="M66,89 l8,0 l-6,8z M111,89 l8,0 l-6,8z" fill="#fff" opacity=".35"/></g>`,
+    gradcap:`<path d="M62,62 Q100,74 138,62 L136,48 Q100,58 64,48Z" fill="#2b2433" stroke="#15121b" stroke-width="2"/><path d="M100,22 L160,40 L100,58 L40,40Z" fill="#3b3346" stroke="#15121b" stroke-width="2.4" stroke-linejoin="round"/><path d="M100,26 L150,40 L100,54" stroke="#56506a" stroke-width="2" fill="none"/><circle cx="100" cy="40" r="3.4" fill="#f2c230" stroke="#b8861c" stroke-width="1"/><path d="M100,40 Q132,46 140,58 L141,76" stroke="#f2c230" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M137,74 l4,16 4,-16z" fill="#f2c230" stroke="#b8861c" stroke-width="1"/>${[0,1,2].map(i=>`<path d="M${138.5+i*2},${88} v6" stroke="#f2c230" stroke-width="1.4"/>`).join('')}`,
     santa:`<path d="M52,72 Q52,26 104,24 Q142,26 156,60 L164,76 L148,72 Q140,52 122,44 Q138,56 148,74 Z" fill="#e2453c" stroke="#b83228" stroke-width="2.5" stroke-linejoin="round"/><rect x="48" y="62" width="104" height="15" rx="7.5" fill="#fff" stroke="#e9e3e3" stroke-width="2"/><circle cx="162" cy="78" r="8" fill="#fff" stroke="#e9e3e3" stroke-width="2"/>`,
     wizard:`<ellipse cx="100" cy="58" rx="56" ry="10" fill="#6a4fb3" stroke="#4d378a" stroke-width="2.5"/><path d="M72,58 L106,-4 L130,58 Z" fill="#7d5fc9" stroke="#4d378a" stroke-width="2.5" stroke-linejoin="round"/><path d="M106,26 l2,5 5,1 -4,3 1,5 -4,-3 -4,3 1,-5 -4,-3 5,-1z" fill="#ffd166"/><circle cx="92" cy="44" r="2.5" fill="#fff3a6"/><circle cx="116" cy="12" r="2" fill="#fff3a6"/><rect x="74" y="48" width="54" height="7" fill="#ffd166"/>`,
     crown:`<path d="M78,54 L80,28 L90,40 L100,22 L110,40 L120,28 L122,54 Z" fill="#f6c94c" stroke="#c9962a" stroke-width="2.5" stroke-linejoin="round"/><circle cx="100" cy="44" r="4" fill="#ff6f91"/><circle cx="87" cy="47" r="3" fill="#6fc0e8"/><circle cx="113" cy="47" r="3" fill="#6fc0e8"/>`
@@ -1310,7 +1329,7 @@ ${eq.body==='snowman'&&(!c.preg||o.eq)?'':both(`<ellipse cx="${100-pawDX}" cy="$
 <ellipse cx="100" cy="92" rx="52" ry="45" fill="${coat}" stroke="${line}" stroke-width="3"/>
 <g clip-path="url(#${id}h)">${pat}</g>
 ${L.blush!==false?both(`<ellipse cx="66" cy="110" rx="9" ry="5" fill="#ff9fb3" opacity=".55"/>`):''}
-<g${o.still?'':' class="blink"'}>${eye(78,L.eyeL,-1)}${eye(122,L.eyeR||L.eyeL,1)}</g>
+<g${o.still?'':' class="blink"'}>${eye(78,L.eyeL,-1)}${eye(122,L.eyeR||L.eyeL,1)}</g>${stage==='elder'?both(`<path d="M64,79 Q72,71 86,76" stroke="${shade(coat,-.25)}" stroke-width="6.5" fill="none" stroke-linecap="round"/><path d="M64,79 Q72,71 86,76" stroke="#fbfaf7" stroke-width="4.2" fill="none" stroke-linecap="round"/><path d="M66,77 l-4,-3 M70,74 l-3,-4" stroke="#fbfaf7" stroke-width="2.2" stroke-linecap="round"/>`)+`<path d="M93,121 Q100,134 107,121 Q104,125 100,124 Q96,125 93,121Z" fill="#fbfaf7" stroke="#e2ddd5" stroke-width="1"/>`:''}
 <path d="M95,106 L105,106 L100,111.5 Z" fill="${L.nose}" stroke="${L.nose}" stroke-width="2.5" stroke-linejoin="round"/>
 <path d="M100,112 Q96,118 91,115 M100,112 Q104,118 109,115" stroke="${ink}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
 ${both(`<path d="M58,106 L36,102 M58,112 L37,115" stroke="${ink}" stroke-width="1.6" opacity=".55" stroke-linecap="round"/>`)}
@@ -1424,6 +1443,7 @@ function furniture(slot,x,y,s=1){
     toybox:`<g transform="translate(${x},${y}) scale(${s})"><circle cx="-12" cy="-40" r="9" fill="#ff8fab"/><circle cx="6" cy="-42" r="8" fill="#7fd1c0"/><circle cx="16" cy="-36" r="6" fill="#ffd166"/><rect x="-28" y="-36" width="56" height="36" rx="5" fill="#f2a950" stroke="#c97f2a" stroke-width="2.5"/><path d="M-28 -24 H28" stroke="#c97f2a" stroke-width="2"/><path d="M0 -14 s-6,-4 -6,-8 a3,3 0 0 1 6,-1 a3,3 0 0 1 6,1 c0,4 -6,8 -6,8z" fill="#fff"/></g>`,
     lights:`<g transform="translate(${x},${y})"><path d="M10 18 Q60 40 110 18 T210 18 T310 18 T400 22" stroke="#6b5a4a" stroke-width="2" fill="none"/>${Array.from({length:14},(_,i)=>{const x=20+i*28,y=18+Math.abs(Math.sin((x-10)/100*Math.PI))*18;return`<ellipse cx="${x}" cy="${y+6}" rx="5" ry="7" fill="${['#ffd166','#ff8fab','#7fd1c0','#b9a2e6'][i%4]}" opacity=".95"/><circle cx="${x}" cy="${y+6}" r="10" fill="${['#ffd166','#ff8fab','#7fd1c0','#b9a2e6'][i%4]}" opacity=".18"/>`}).join('')}</g>`,
     rug:`<g transform="translate(${x},${y}) scale(${s})"><ellipse cx="0" cy="-6" rx="110" ry="20" fill="#f7c8a8" stroke="#e59f78" stroke-width="2.5"/><ellipse cx="0" cy="-6" rx="84" ry="14" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 6"/></g>`,
+    memframe:(()=>{const h=hallOf(RU).sort((a,b)=>b.at-a.at)[0];const pic=h?catSVG(hallCat(h),{still:true,expr:'happy',nompet:true}).replace('<svg ','<svg x="-26" y="-60" width="52" height="56" '):'';return`<g transform="translate(${x},${y}) scale(${s})"><rect x="-34" y="-66" width="68" height="64" rx="5" fill="#fff8ec" stroke="#c9963a" stroke-width="6"/><rect x="-34" y="-66" width="68" height="64" rx="5" fill="none" stroke="#f2d27a" stroke-width="2"/>${pic}<path d="M-12,-6 h24" stroke="#c9963a" stroke-width="3"/><path d="M0,-66 l-6,-8 h12z" fill="#c9963a"/></g>`})(),
     frame:`<g transform="translate(${x},${y}) scale(${s})"><rect x="-30" y="-56" width="60" height="50" rx="4" fill="#fff8ec" stroke="#c9a77d" stroke-width="5"/><circle cx="-10" cy="-30" r="9" fill="#f2a950"/><circle cx="10" cy="-30" r="9" fill="#a3a9b2"/><path d="M-16 -38 l3 -7 3 6 M4 -38 l3 -7 3 6" fill="#f2a950"/><path d="M-12 -14 h24" stroke="#ff8fab" stroke-width="3"/></g>`,
     lamp:`<g transform="translate(${x},${y}) scale(${s})"><ellipse cx="0" cy="-4" rx="18" ry="5" fill="#8a6a4d"/><rect x="-2.5" y="-110" width="5" height="106" fill="#8a6a4d"/><path d="M-26 -108 L26 -108 L16 -140 L-16 -140 Z" fill="#ffe8a8" stroke="#e0b860" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="0" cy="-100" rx="44" ry="16" fill="#fff3c4" opacity=".35"/></g>`,
     scratcher:`<g transform="translate(${x},${y}) scale(${s})"><rect x="-30" y="-8" width="60" height="10" rx="4" fill="#c9a77d"/><rect x="-8" y="-70" width="16" height="64" fill="#e7cfa6" stroke="#b9956a" stroke-width="2"/>${[0,1,2,3,4,5].map(i=>`<path d="M-8 ${-64+i*10} h16" stroke="#b9956a" stroke-width="2"/>`).join('')}<circle cx="18" cy="-60" r="6" fill="#ff8fab"/><path d="M8 -70 Q16 -66 18 -60" stroke="#8a6a4d" stroke-width="1.5" fill="none"/></g>`,
@@ -1561,6 +1581,8 @@ async function afterLogin(vOK){
   for(const c of myCats())await Store.tx('cats/'+c.id,x=>{if(!x)return x;return roundCat(tick(norm(x),now()))});
   heartbeat();
   if(!PET)setTimeout(()=>{if(!$('#layer').innerHTML)openXgifts()},2500);
+  if(!PET)setTimeout(()=>{if(!$('#layer').innerHTML)checkPostcards()},4500);
+  if(!PET&&!myCats().length&&(me()||{}).gradN)setTimeout(()=>{S.gradNew=true;S.createMode='adopt';S.draft={look:Object.assign(randomLook(),{gender:null}),step:'fur'};S.screen='create';render()},300);
   if(!PET){let tries=0;while(!S.feedLoaded&&tries++<30)await new Promise(r=>setTimeout(r,100));
     const K='nyang-lastvisit-'+S.me;let last=0;try{last=+localStorage.getItem(K)||0}catch(e){}
     const mine=myCats().map(c=>c.name),nm=ownerName(S.me);
@@ -1883,6 +1905,71 @@ async function trickVisit(id){const c=S.cats[id];if(!c)return;const x=playTrick(
 function trickShow(id){const c=S.cats[id];if(!c)return;openSheet(`<h2>재주 미리 보기</h2><div class="catwrap" data-cid="pv-${id}" style="position:relative;width:60%;margin:10px auto">${catSVG(live(c))}</div><p class="lead" id="tkline" style="text-align:center">&nbsp;</p><button class="btn block" data-a="trickagain" data-v="${id}">한 번 더!</button>`);setTimeout(()=>trickAgain(id),300)}
 function trickAgain(id){const c=S.cats[id];const x=playTrick(document.querySelector(`.catwrap[data-cid="pv-${id}"]`),c);const l=$('#tkline');if(x&&l)l.textContent=`${c.name}: ${x[3]}`}
 function champsOf(k){const lw=weekKey(now()-7*DAY);return Object.keys(RANKG).filter(g=>!RANKG[g].hide).filter(g=>{const L=rankList(g,lw);return L[0]&&L[0].k===k})}
+/* ================= graduation & hall of fame ================= */
+const hallOf=u=>Object.values((u&&u.hall)||{}).filter(Boolean);
+const hallCat=h=>({id:h.id,name:h.name,look:h.look,eq:h.eq||{},stage:'elder',lv:h.lv,st:{hunger:80,mood:80,clean:80,energy:80},cd:{},smart:h.smart,strong:h.strong});
+const GRAD_LINES={
+  stay:['아직 집사랑 더 있고 싶다냥... 그래도 집사가 정하면 따를게','졸업...? 집사 무릎이 제일 좋은데옹','조금 서운하다냥. 그래도 멋지게 떠날 준비는 됐어'],
+  go:['드디어! 세상 구경 가고 싶었다옹! 보내줘!','바다 건너 생선이 궁금했다냥. 출발하자!','나 이제 어디든 갈 수 있다냥! 엽서 보낼게!'],
+  mid:['집사가 정해주면 그걸로 할게냥. 어느 쪽이든 행복했다옹','흠... 졸업이라. 나쁘지 않다냥. 집사 생각은?','여기도 좋고 바깥도 궁금하다냥. 고민된다옹'],
+};
+function gradMood(c){const pt=ptypeOf(c);if(['cuddly','scaredy','sleepy','lazy'].includes(pt)||c.aff>=90)return'stay';if(['playful','chatty','smart'].includes(pt)||(c.strong||0)>(c.smart||0)+40)return'go';return'mid'}
+function gradTalk(id){const c=live(S.cats[id]);if(!c||c.owner!==S.me||c.stage!=='elder')return;const m=gradMood(c);const line=GRAD_LINES[m][Math.abs(strHash(id+kstDay()))%3];
+  openSheet(`<h2>🎓 ${esc(c.name)}와(과) 졸업 이야기</h2><div class="row" style="align-items:flex-end;gap:10px"><div style="width:42%">${catSVG(Object.assign({},c,{eq:Object.assign({},c.eq,{hat:'gradcap'})}),{still:true,expr:m==='go'?'happy':'normal'})}</div><div class="bubble" style="flex:1;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;font-size:.95rem">${esc(line)}<span class="grow" style="display:block;margin-top:4px">${m==='stay'?'조금 아쉬워하는 것 같아요':m==='go'?'설레 보여요!':'집사 결정을 기다려요'}</span></div></div>
+  <p class="lead">졸업은 선택이에요. 계속 함께 지내도 괜찮아요. 졸업하면 명예의 전당에 영원히 기록되고, 다음 냥이에게 유산이 남아요.</p>
+  <div class="list"><button class="item" data-a="gradpick" data-v="${id}" data-k="trip" style="text-align:left"><div class="tx"><b>🌍 세계 여행 보내기</b><span>여행지에서 셀카가 담긴 엽서가 가끔 도착해요</span></div></button>
+  <button class="item" data-a="gradpick" data-v="${id}" data-k="statue" style="text-align:left"><div class="tx"><b>🏛 명예 은퇴</b><span>마을 명예의 전당에 동상이 세워져요</span></div></button></div>
+  <button class="btn ghost block" style="margin-top:10px" data-a="close">아직 함께 지낼래요</button>`)}
+function gradConfirm(id,mode){const c=live(S.cats[id]);if(!c)return;if(c.preg)return toast('아기를 품고 있을 때는 졸업할 수 없어요');
+  const u=me(),n=(u.gradN||0)+1;const unlock={1:'✨ 반짝이 털',2:'✨ 별눈·하트 눈',3:'💗 하트·별 무늬',5:'🌈 전설 털'}[n];
+  openSheet(`<h2>정말 졸업시킬까요?</h2><p class="lead"><b>${esc(c.name)}</b>${iGa(c.name).slice(-1)} ${mode==='trip'?'세계 여행을 떠나요':'명예롭게 은퇴해요'}. <b>되돌릴 수 없어요.</b></p>
+  <div class="panel stack" style="background:var(--gold-l);border-color:#f3dfa0"><b>남는 유산</b><span class="grow">· 다음 냥이가 똑똑함 ${Math.floor((c.smart||0)*.1)} · 튼튼함 ${Math.floor((c.strong||0)*.1)}을 갖고 태어나요<br>· 졸업 학사모 · 추억 액자 · 새 냥이 분양권 1장<br>${unlock?`· 졸업 ${n}번째: 새 냥이 만들 때 <b>${unlock}</b> 선택 가능`:`· 졸업 ${n}번째 기록`}</span></div>
+  <div class="row" style="margin-top:12px;gap:8px"><button class="btn ghost" style="flex:1" data-a="close">다시 생각할래요</button><button class="btn" style="flex:1" data-a="graddo" data-v="${id}" data-k="${mode}">졸업시키기</button></div>`)}
+async function gradDo(id,mode){
+  const c0=S.cats[id];if(!c0||c0.owner!==S.me)return;const c=live(c0);if(c.stage!=='elder'||c.preg)return;
+  const kids=Object.values(S.cats).filter(x=>x&&x.parents&&(x.parents.a===id||x.parents.b===id)).length;const sp=c.spouse&&S.cats[c.spouse];
+  const rec={id,name:c.name,look:c.look,eq:Object.assign({},c.eq,{mpet:null}),lv:c.lv,smart:Math.floor(c.smart||0),strong:Math.floor(c.strong||0),pop:c.pop||0,born:c.born,at:now(),mode,tricks:tricksOf(c).map(x=>x[1]),titles:personality(c).slice(0,3),spouse:sp?sp.name:null,kids,best:(me().best)||null};
+  const r=await catTx(id,x=>{if(x.owner!==S.me)return false;x.grad={at:now(),mode,owner:S.me};x.owner='_hall';x.status='graduated'});
+  if(r===null&&S.cats[id]&&S.cats[id].owner===S.me)return toast('잠시 후 다시 해 주세요');
+  if(sp)await catTx(sp.id,x=>{if(x.spouse===id){x.spouse=null;x.exSpouse=id}});
+  const rest=myCats().filter(x=>x.id!==id);
+  await Store.tx('users/'+S.me,u=>{if(!u)return u;u.hall=u.hall||{};u.hall[id]=rec;u.gradN=(u.gradN||0)+1;u.legacy={smart:Math.floor(rec.smart*.1),strong:Math.floor(rec.strong*.1)};u.inv=u.inv||{};u.inv.gradcap=1;u.inv.memframe=1;u.inv.adopt=(u.inv.adopt||0)+1;
+    if(u.main===id)u.main=rest[0]?rest[0].id:null;if(u.active===id)u.active=rest[0]?rest[0].id:null;return u});
+  log(mode==='trip'?`🎓 ${ownerName(S.me)}님의 ${c.name}${iGa(c.name).slice(-1)} 졸업하고 세계 여행을 떠났어요! ✈️`:`🎓 ${ownerName(S.me)}님의 ${c.name}${iGa(c.name).slice(-1)} 명예롭게 은퇴해 명예의 전당에 올랐어요! 🏛`);
+  openSheet(`<div class="celebc"><div class="confetti">${confettiHTML()}</div><h2>${esc(c.name)}, 졸업 축하해!</h2><div style="width:58%;margin:0 auto">${catSVG(Object.assign({},c,{eq:Object.assign({},c.eq,{hat:'gradcap',mpet:null})}),{still:true,expr:'happy'})}</div><p class="lead">${mode==='trip'?'세계 여행을 떠났어요. 곧 첫 엽서가 올 거예요 ✉️':'명예의 전당에 동상이 세워졌어요 🏛'}<br>졸업 학사모 · 추억 액자 · 분양권을 받았어요.</p>
+  ${rest.length?'<button class="btn block" data-a="hall">명예의 전당 보기</button><button class="btn ghost block" style="margin-top:8px" data-a="close">닫기</button>':'<button class="btn block" data-a="gradnew">새 냥이 데려오기</button>'}</div>`);
+}
+function hallCard(k,h){const days=Math.max(1,Math.round((h.at-(h.born||h.at))/DAY));const pic=catSVG(hallCat(h),{still:true,expr:'happy',nompet:true});
+  return`<button class="card" data-a="hallone" data-v="${k}" data-k="${h.id}" style="text-align:center;padding:10px"><div class="pic" style="${h.mode==='statue'?'background:linear-gradient(#f5efe2,#e6dcc6)':'background:linear-gradient(#e7f4ff,#fff6e8)'}"><div style="${h.mode==='statue'?'filter:grayscale(1) sepia(.75) saturate(1.6) brightness(1.05) contrast(.95)':''}">${pic}</div>${h.mode==='statue'?'<div style="height:10px;margin:-6px 18% 0;background:#cbbd9f;border-radius:3px"></div>':''}</div><b>${esc(h.name)}</b><div class="d">${h.mode==='statue'?'🏛 명예 은퇴':'✈️ 세계 여행 중'} · Lv.${h.lv}<br>${esc(ownerName(k))}님과 ${days}일</div></button>`}
+function openHall(tab){S.hallTab=tab;const list=tab==='v'?vEntries().flatMap(([k,u])=>hallOf(u).map(h=>[k,h])):hallOf(me()).map(h=>[S.me,h]);list.sort((a,b)=>b[1].at-a[1].at);const u=me(),gN=u.gradN||0;
+  openSheet(`<h2>🏛 명예의 전당</h2><div class="tabs" style="margin-bottom:8px"><button class="${tab!=='v'?'on':''}" data-a="halltab" data-v="me">내 냥이들</button><button class="${tab==='v'?'on':''}" data-a="halltab" data-v="v">우리 마을</button></div>
+  ${tab!=='v'?`<div class="panel" style="background:var(--gold-l);border-color:#f3dfa0;font-size:.88rem;margin-bottom:10px"><b>졸업 ${gN}번</b> · 새 냥이 유산: ${[[1,'반짝이 털'],[2,'별눈·하트 눈'],[3,'하트·별 무늬'],[5,'전설 털']].map(([n,t])=>`<span style="${gN>=n?'color:#2f9e6e;font-weight:600':'color:var(--muted)'}">${gN>=n?'✓':'🔒'}${t}(${n})</span>`).join(' · ')}</div>`:''}
+  ${list.length?`<div class="grid">${list.map(([k,h])=>hallCard(k,h)).join('')}</div>`:'<div class="empty">아직 명예의 전당에 오른 냥이가 없어요. Lv.35가 넘은 어르신냥이 되면 졸업 이야기를 나눌 수 있어요.</div>'}`)}
+function pcCount(h){if(h.mode!=='trip')return 0;const e=now()-h.at;return e<DAY?0:Math.min(30,1+Math.floor((e-DAY)/(3*DAY)))}
+function openHallOne(k,id){const u=S.users[k],h=u&&u.hall&&u.hall[id];if(!h)return;const days=Math.max(1,Math.round((h.at-(h.born||h.at))/DAY));const n=pcCount(h);
+  openSheet(`<h2>${esc(h.name)}</h2><div style="width:56%;margin:0 auto;${h.mode==='statue'?'filter:grayscale(1) sepia(.75) saturate(1.6) brightness(1.05)':''}">${catSVG(Object.assign(hallCat(h),{eq:Object.assign({},h.eq,{hat:h.eq.hat||'gradcap'})}),{still:true,expr:'happy',nompet:true})}</div>
+  <div class="chips" style="justify-content:center;margin:6px 0">${(h.titles||[]).map(t=>`<span class="chip pink">${esc(t)}</span>`).join('')}</div>
+  <div class="panel stack" style="font-size:.9rem"><span>🏅 Lv.${h.lv} · 똑똑 Lv.${statLv(h.smart)} · 튼튼 Lv.${statLv(h.strong)} · 인기도 ${h.pop}</span><span>🎪 재주 ${h.tricks&&h.tricks.length?h.tricks.join(', '):'없음'}</span><span>💞 ${h.spouse?`배우자 ${esc(h.spouse)}`:'싱글'}${h.kids?` · 아기 ${h.kids}마리`:''}</span><span>📅 ${esc(ownerName(k))}님과 함께한 ${days}일 · ${kstDay(h.at)} ${h.mode==='trip'?'세계 여행 출발':'명예 은퇴'}</span></div>
+  ${h.mode==='trip'?`<div class="sect">✉️ 받은 엽서 ${n}장</div>${n?`<div class="row" style="flex-wrap:wrap;gap:8px">${Array.from({length:n},(_,i)=>n-1-i).map(i=>{const P=pcPlace(h,i);return`<button class="btn small ghost" data-a="pcard" data-v="${k}:${id}" data-k="${i}">${P.f} ${P.n}</button>`}).join('')}</div>`:'<p class="grow">첫 엽서를 기다리는 중이에요.</p>'}`:''}
+  <button class="btn ghost block" style="margin-top:12px" data-a="hall">명예의 전당으로</button>`)}
+const PC_PLACES=[
+ {k:'paris',n:'프랑스 파리',f:'🇫🇷',sky:['#bfe3ff','#fff2e0'],g:'#c9d6a0',lm:`<path d="M150,118 L162,40 L174,118 M156,90 h12 M153,104 h18 M159,66 h6" stroke="#7a6a58" stroke-width="3" fill="none"/><path d="M162,40 v-8" stroke="#7a6a58" stroke-width="2"/>`,t:['에펠탑 앞에서 크루아상 먹었다냥! 버터 냄새 최고','파리 고양이들은 베레모를 쓰더라옹. 나도 하나 샀어']},
+ {k:'kyoto',n:'일본 교토',f:'🇯🇵',sky:['#ffd9e3','#fff6ea'],g:'#d9c7a0',lm:`<path d="M140,118 V62 M184,118 V62" stroke="#d6332f" stroke-width="6"/><path d="M130,58 Q162,50 194,58 L192,64 Q162,57 132,64Z" fill="#d6332f"/><path d="M136,74 h52" stroke="#d6332f" stroke-width="5"/>${[0,1,2,3,4].map(i=>`<circle cx="${24+i*22}" cy="${30+(i%2)*8}" r="3" fill="#ffb3c6"/>`).join('')}`,t:['벚꽃 아래에서 말차 아이스크림! 혀가 초록색 됐다냥','신사에서 소원 빌었다옹. 집사 건강하게 해 달라고']},
+ {k:'egypt',n:'이집트 피라미드',f:'🇪🇬',sky:['#ffe4a8','#fff5df'],g:'#e8c98a',lm:`<path d="M120,118 L158,58 L196,118Z" fill="#e0b35c" stroke="#b88a3a" stroke-width="2"/><path d="M158,58 L172,118" stroke="#b88a3a" stroke-width="1.5"/><path d="M100,118 L122,86 L144,118Z" fill="#e8c070" stroke="#b88a3a" stroke-width="2"/><circle cx="40" cy="30" r="12" fill="#ffd166"/>`,t:['스핑크스가 고양이 닮았다냥! 조상님인가?','사막 모래가 거대한 화장실 같다옹... 참았어']},
+ {k:'santorini',n:'그리스 산토리니',f:'🇬🇷',sky:['#a8dcff','#e8f7ff'],g:'#6fb7e8',lm:`<rect x="130" y="80" width="30" height="38" fill="#fff" stroke="#d6dde6"/><path d="M130,80 Q145,62 160,80Z" fill="#3a78d6"/><rect x="164" y="92" width="26" height="26" fill="#fff" stroke="#d6dde6"/><rect x="141" y="98" width="8" height="12" fill="#3a78d6"/>`,t:['파란 지붕 하얀 집! 햇볕이 너무 따뜻해서 하루 종일 잤다냥','바다 냄새가 생선 냄새다옹. 행복해']},
+ {k:'hawaii',n:'하와이 해변',f:'🌺',sky:['#8fd6ff','#fff3d6'],g:'#f3dca2',lm:`<path d="M160,118 Q156,80 170,56" stroke="#8a5a33" stroke-width="5" fill="none"/>${[[-26,6],[-14,-10],[6,-12],[20,2]].map(([dx,dy])=>`<path d="M170,56 q${dx/2},${dy-6} ${dx},${dy}" stroke="#3f9a5a" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}<path d="M0,104 Q50,96 100,104 T200,104 V112 H0Z" fill="#6fc4f0" opacity=".8"/>`,t:['서핑 배웠다냥! 사실 보드 위에서 잤어','알로하~ 꽃목걸이 받았다옹. 냄새 맡다가 재채기했어']},
+ {k:'swiss',n:'스위스 알프스',f:'🇨🇭',sky:['#c8e6ff','#f4fbff'],g:'#9fd18b',lm:`<path d="M100,118 L140,52 L180,118Z" fill="#9aa9bd"/><path d="M128,72 L140,52 L152,72 L146,68 L140,74 L134,68Z" fill="#fff"/><path d="M150,118 L176,74 L202,118Z" fill="#8797ad"/><path d="M168,88 L176,74 L184,88Z" fill="#fff"/>`,t:['눈 덮인 산 보면서 치즈 퐁듀 먹었다냥. 치즈 최고!','케이블카 탔는데 무서워서 털이 다 섰다옹']},
+ {k:'pisa',n:'이탈리아 피사',f:'🇮🇹',sky:['#cfe9ff','#fff4e6'],g:'#b7d68e',lm:`<g transform="rotate(8 160 118)"><rect x="148" y="48" width="24" height="70" fill="#f4efe4" stroke="#cfc6b4" stroke-width="2"/>${[60,74,88,102].map(y=>`<path d="M148,${y} h24" stroke="#cfc6b4" stroke-width="2"/>`).join('')}<rect x="151" y="40" width="18" height="8" fill="#f4efe4" stroke="#cfc6b4" stroke-width="2"/></g>`,t:['탑이 기울어져 있어서 나도 기울여서 찍었다냥','젤라토 세 스쿱! 집사 몫까지 먹었어 미안옹']},
+ {k:'aurora',n:'핀란드 오로라',f:'🇫🇮',sky:['#1e2a5a','#3b4f8a'],g:'#e8f0f8',lm:`<path d="M0,40 Q50,20 100,44 T200,36" stroke="#7ff0c9" stroke-width="10" fill="none" opacity=".7"/><path d="M0,56 Q60,36 110,58 T200,52" stroke="#c79bff" stroke-width="6" fill="none" opacity=".55"/>${[[30,20],[80,14],[140,22],[180,12],[60,30]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.4" fill="#fff"/>`).join('')}<path d="M140,118 L156,90 L172,118Z" fill="#2f6e4a"/>`,t:['하늘에서 초록 리본이 춤췄다냥! 오로라래','추워서 털이 두 배로 부풀었다옹. 산타 할아버지 만났어!']},
+];
+function pcPlace(h,i){return PC_PLACES[Math.abs(strHash(h.id+'pc'+i))%PC_PLACES.length]}
+function postcardHTML(h,i){const P=pcPlace(h,i),r=seeded(strHash(h.id+'pcs'+i));const acc=[{face:'shades'},{hat:'straw'},{hat:'beret'},{face:'roundframe'},{neck:'lei'},{}][Math.floor(r()*6)];const cat=Object.assign(hallCat(h),{eq:Object.assign({},h.eq,acc)});const txt=P.t[Math.floor(r()*P.t.length)];
+  return`<div class="pcard" style="background:#fffdf8;border-radius:14px;padding:10px;box-shadow:0 6px 18px rgba(59,51,70,.15);transform:rotate(-1.5deg)"><svg viewBox="0 0 200 130" style="width:100%;display:block;border-radius:8px"><defs><linearGradient id="pcs${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.sky[0]}"/><stop offset="1" stop-color="${P.sky[1]}"/></linearGradient></defs><rect width="200" height="130" fill="url(#pcs${i})"/><rect y="112" width="200" height="18" fill="${P.g}"/>${P.lm}${catSVG(cat,{still:true,expr:'happy',nompet:true}).replace('<svg ','<svg x="-6" y="34" width="110" height="100" ')}<path d="M8,60 q-6,10 4,18" stroke="${cat.look.coat}" stroke-width="7" stroke-linecap="round" fill="none" opacity="0"/><rect x="4" y="4" width="64" height="14" rx="4" fill="rgba(255,255,255,.85)"/><text x="8" y="14.5" font-size="8.5" fill="#3b3346">${P.f} ${P.n}</text><text x="194" y="125" font-size="7" fill="#fff" text-anchor="end" opacity=".9">📸 셀카</text></svg><p style="font-family:var(--display);margin:8px 4px 2px;font-size:1rem;line-height:1.5">"${esc(txt)}"</p><p class="grow" style="margin:0 4px;text-align:right">— ${esc(h.name)} 올림 · ${kstDay(h.at+(i?DAY+i*3*DAY:DAY))}</p></div>`}
+function openPostcard(kid,i){const[k,id]=String(kid).split(':');const u=S.users[k],h=u&&u.hall&&u.hall[id];if(!h)return;openSheet(`<h2>✉️ ${esc(h.name)}의 엽서</h2>${postcardHTML(h,i)}<button class="btn ghost block" style="margin-top:14px" data-a="hallone" data-v="${k}" data-k="${id}">돌아가기</button>`)}
+async function checkPostcards(){const u=me();if(!u||!u.hall||S.screen!=='app')return;const seen=u.pcSeen||{};const due=hallOf(u).map(h=>({h,n:pcCount(h),s:seen[h.id]||0})).filter(x=>x.n>x.s);if(!due.length)return;const x=due[0],i=x.n-1;
+  await Store.set(`users/${S.me}/pcSeen/${x.h.id}`,x.n);const P=pcPlace(x.h,i);log(`✉️ ${ownerName(S.me)}님에게 ${x.h.name}의 ${P.n} 엽서가 도착했어요`);
+  openSheet(`<h2>✉️ 엽서가 도착했어요!</h2><p class="lead" style="margin-top:0">세계 여행 중인 ${esc(x.h.name)}에게서 온 엽서예요.</p>${postcardHTML(x.h,i)}<div class="row" style="margin-top:14px;gap:8px"><button class="btn ghost" style="flex:1" data-a="hallone" data-v="${S.me}" data-k="${x.h.id}">엽서함</button><button class="btn" style="flex:1" data-a="close">반가워!</button></div>`)}
+
 function trainGame(){
   const v=checkTrain('train');if(!v)return;
   const G=[['timing','명령 연습','막대가 초록 칸에 들어올 때 누르기','쉬움'],['match','카드 짝 맞추기','같은 그림 카드 6쌍을 적은 횟수로 찾기','기억력']];
@@ -2325,7 +2412,7 @@ function openRank(g,mode){
 
 /* ================= celebrations ================= */
 function confettiHTML(n=34){const C=['#ff8fab','#ffd166','#7fd1c0','#8cc4f0','#c3a6ff','#ff6b6b'];return Array.from({length:n},(_,i)=>`<i style="left:${(i*29+7)%100}%;background:${C[i%C.length]};animation-duration:${2.6+(i%5)*.5}s;animation-delay:${-((i*.37)%3)}s"></i>`).join('')}
-const CELEB={junior:{t:'청소년냥이 되었어요!',d:'아기 티를 벗고 조금 의젓해졌어요.',rew:{c:150,it:'churu',n:2}},adult:{t:'어른냥이 되었어요!',d:'다 자란 어른냥이에요. 그동안 잘 키워줘서 고마워요.',rew:{c:300,it:'cake',n:1}},wed:{t:'결혼했어요!',d:'두 고양이가 부부가 되었어요. 오래오래 행복하자!',rew:{c:200,it:'cake',n:1}}};
+const CELEB={junior:{t:'청소년냥이 되었어요!',d:'아기 티를 벗고 조금 의젓해졌어요.',rew:{c:150,it:'churu',n:2}},adult:{t:'어른냥이 되었어요!',d:'다 자란 어른냥이에요. 그동안 잘 키워줘서 고마워요.',rew:{c:300,it:'cake',n:1}},elder:{t:'어르신냥이 되었어요!',d:'의젓한 어르신이 되었어요. 원하면 졸업 이야기도 나눌 수 있어요.',rew:{c:500,it:'cake',n:1}},wed:{t:'결혼했어요!',d:'두 고양이가 부부가 되었어요. 오래오래 행복하자!',rew:{c:200,it:'cake',n:1}}};
 function celebList(){const out=[];for(const c of Object.values(S.cats)){if(!c||!c.celebs||!sameVU(c.owner))continue;for(const [k,e] of Object.entries(c.celebs))if(e&&e.at>now()-3*DAY)out.push({cat:c,k,e})}return out.sort((a,b)=>b.e.at-a.e.at)}
 function celebText(x){const c=x.cat;if(x.k==='wed'){const b=S.cats[x.e.with];return`${title(c)}${waGwa(c.name).slice(-1)} ${b?title(b):''}${b?iGa(b.name).slice(-1):''} 결혼했어요!`}return`${title(c)}${iGa(c.name).slice(-1)} ${CELEB[x.k].t}`}
 const celebMine=x=>x.cat.owner===S.me||(x.k==='wed'&&S.cats[x.e.with]&&S.cats[x.e.with].owner===S.me);
@@ -2637,6 +2724,7 @@ async function strayGift(k){
 
 async function adoptStray(id){
   const st=STRAYS.find(x=>x.id===id),u=me();if(!st||strayLv(strayF(u,id))<3)return toast('단짝이 되어야 가족으로 들일 수 있어요');if(strayAdopted(u,id))return;
+  if(myCats().length>=MAX_CATS)return toast(`고양이는 최대 ${MAX_CATS}마리까지 함께 살 수 있어요`);
   const nm=strayName(u,id);const look=Object.assign({},st.look,{gender:Math.random()<.5?'m':'f'});
   const c=newCat(S.me,nm,look);c.stage='junior';c.lv=5;c.aff=40;c.strayFrom=id;
   await Store.set('cats/'+c.id,c);await Store.set(`users/${S.me}/stray/ad/${id}`,now());await Store.set('users/'+S.me+'/active',c.id);
@@ -3422,17 +3510,17 @@ function openCatCard(id){
   const ou=S.users[t.owner]||{};const on=ou.seen&&now()-ou.seen<3*MIN;
   const sp=t.spouse&&S.cats[t.spouse];
   openSheet(`<div class="row" style="align-items:flex-start;gap:14px"><div class="thumb" style="width:110px;height:110px;flex-basis:110px;background:var(--teal-l)">${catSVG(t,{still:true,expr:t.status==='runaway'?'sulky':'normal'})}</div>
-  <div class="tx" style="flex:1;min-width:0"><h2>${esc(title(t))}</h2>${badgeRow(t.owner)}<p class="online">${on?'지금 접속 중':'마지막 접속 '+(ou.seen?ago(ou.seen):'-')}</p><div class="chips" style="margin-top:6px"><span class="chip">${STAGE[t.stage]} · Lv.${t.lv}</span>${personality(t).map(p=>`<span class="chip pink">${p}</span>`).join('')}${famChips(t)}${t.status==='runaway'?'<span class="chip gray">가출 중</span>':''}</div></div></div>
+  <div class="tx" style="flex:1;min-width:0"><h2>${esc(title(t))}</h2>${badgeRow(t.owner)}<p class="online">${on?'지금 접속 중':'마지막 접속 '+(ou.seen?ago(ou.seen):'-')}</p><div class="chips" style="margin-top:6px"><span class="chip">${stageName(t)} · Lv.${t.lv}${t.lv>=LVMAX?" MAX":""}</span>${personality(t).map(p=>`<span class="chip pink">${p}</span>`).join('')}${famChips(t)}${t.status==='runaway'?'<span class="chip gray">가출 중</span>':''}</div></div></div>
   ${(()=>{const fl=t.flowers||{};const got=FLOWER_IDS.filter(f=>fl[f]).map(f=>`${ITEMS[f].n} ${fl[f]}`).join(' · ');return`<div class="row" style="margin-top:10px"><span class="chip gold num">인기도 ${t.pop||0}</span>${got?`<span class="grow">받은 꽃: ${got}</span>`:''}</div>`})()}
   ${mine?'':(()=>{const b=bondInfo(myBond(t));return`<div class="panel" style="margin-top:10px;padding:10px 12px"><div class="row" style="justify-content:space-between"><b style="font-family:var(--display);font-weight:400">나와의 친밀도 · ${b.name}</b><span style="color:var(--pink-d);letter-spacing:2px">${b.hearts}</span></div><div class="bar" style="margin:6px 0"><i style="width:${b.next?Math.min(100,b.pts/b.next*100):100}%;background:var(--pink)"></i></div><p class="grow" style="margin:0">${b.pts}점${b.next?` · ${b.next}점이 되면 '${b.nextName}'`:''} · 쓰다듬기 +1(하루 40까지), 말 걸기 +2, 츄르 +5, 꽃 +3</p><div class="row" style="margin-top:8px">${flowerButtons(id,'flower')}</div></div>`})()}
-  ${mine?`<p class="lead" style="margin-top:12px">내 대표 고양이예요. 친구들이 광장에서 이 아이를 만나요.</p>`:`<div class="row" style="margin-top:14px"><button class="btn teal" data-a="fpet" data-v="${id}">쓰다듬기</button><button class="btn teal" data-a="talk" data-v="${id}">말 걸기</button><button class="btn ghost" data-a="visit" data-v="${t.owner}">집 놀러가기</button><button class="btn ghost" data-a="propose" data-v="${id}" ${why?'aria-disabled="true"':''}>청혼하기</button></div><div class="panel" style="margin-top:10px;padding:10px 12px"><b style="font-family:var(--display);font-weight:400">간식 선물</b> <span class="grow">츄르·열빙어 +5, 생선구이 +6, 케이크 +8 친밀도 · 우정 보너스 15코인</span><div class="row" style="margin-top:8px">${giftButtons(id)}</div></div>${why?`<p class="grow" style="margin-top:8px">청혼 조건: ${esc(why)}</p>`:''}`}`);
+  ${mine?`<p class="lead" style="margin-top:12px">내 대표 고양이예요. 친구들이 광장에서 이 아이를 만나요.</p>${t.stage==='elder'?`<button class="btn block" style="margin-top:8px" data-a="gradtalk" data-v="${id}">🎓 졸업 이야기 나누기</button>`:''}`:`<div class="row" style="margin-top:14px"><button class="btn teal" data-a="fpet" data-v="${id}">쓰다듬기</button><button class="btn teal" data-a="talk" data-v="${id}">말 걸기</button><button class="btn ghost" data-a="visit" data-v="${t.owner}">집 놀러가기</button><button class="btn ghost" data-a="propose" data-v="${id}" ${why?'aria-disabled="true"':''}>청혼하기</button></div><div class="panel" style="margin-top:10px;padding:10px 12px"><b style="font-family:var(--display);font-weight:400">간식 선물</b> <span class="grow">츄르·열빙어 +5, 생선구이 +6, 케이크 +8 친밀도 · 우정 보너스 15코인</span><div class="row" style="margin-top:8px">${giftButtons(id)}</div></div>${why?`<p class="grow" style="margin-top:8px">청혼 조건: ${esc(why)}</p>`:''}`}`);
 }
 
 /* ================= views ================= */
 function header(){
   const u=me(),c=activeCat();
   const t=c?`${esc(u.name)}<small>의</small> ${esc(c.name)}`:esc(u.name);
-  const sub=c?`${STAGE[c.stage]} · Lv.${c.lv} · ${c.look.gender==='m'?'수컷':'암컷'} · 태어난 지 ${ageDays(c)}일`:'';
+  const sub=c?`${stageName(c)} · Lv.${c.lv}${c.lv>=LVMAX?' (MAX)':''} · ${c.look.gender==='m'?'수컷':'암컷'} · 태어난 지 ${ageDays(c)}일`:'';
   return`<header class="top"><div class="ttl"><h1>${t}</h1><div class="sub">${sub}</div></div><span class="coin num" title="스타" style="padding-left:9px">⭐${(u.stars||0).toLocaleString('ko-KR')}</span><span class="coin num" title="코인"><i></i>${(u.coins||0).toLocaleString('ko-KR')}</span><button class="iconbtn" data-a="settings" aria-label="설정">${I.gear}</button></header>`;
 }
 function statBar(lab,val,col){const v=Math.round(val);return`<div class="stat"><label>${lab}<b class="num">${v}</b></label><div class="bar ${v<25?'low':''}"><i style="width:${v}%;background:${col}"></i></div></div>`}
@@ -3503,7 +3591,7 @@ function viewPlaza(){
   const online=VE.filter(([k,u])=>isOn(k,u)).length,total=VE.filter(([k,u])=>u&&u.main&&S.cats[u.main]).length;
   const XB=isXmas()?xboxes().filter(b=>b.open&&!b.got):[];const LV=isAutumn()?leaves().filter(l=>l.open&&!l.got):[];
   const LW=myWeddings().filter(w=>wedPhase(w)==='live'&&((w.inv||{})[S.me]||isHost(w)));
-  return`${LW.map(w=>`<div class="abanner" style="background:linear-gradient(90deg,#fff0f5,#fff8e8);border-color:#ffd6e3"><svg viewBox="0 0 24 24" style="width:28px;flex:none"><path d="M12 21 s-9,-6 -9,-12 a4.5,4.5 0 0 1 9,-2 a4.5,4.5 0 0 1 9,2 c0,6 -9,12 -9,12z" fill="#ff6f91"/></svg><div style="flex:1"><b style="color:var(--pink-d)">지금 결혼식 중!</b><br>${esc(wedNames(w))} · ${dur(w.end-now())} 남음</div><button class="btn small" data-a="wgo" data-v="${w.id}">가기</button></div>`).join('')}${isAutumn()?`<div class="abanner"><svg viewBox="-12 -12 24 24" style="width:30px;flex:none">${MAPLE(0,0,1.1,'#e8562a',-15)}</svg><div><b>가을 낙엽 줍기</b><br>${LV.length?`광장에 낙엽 ${LV.length}장이 떨어져 있어요. 눌러서 주워요!`:'지금 떨어진 낙엽은 다 주웠어요.'} (모은 낙엽 ${leafState().n}장)</div></div>`:''}${isXmas()?`<div class="xbanner"><div style="width:34px;flex:none">${GIFT_SVG()}</div><div><b>메리 크리스마스!</b><br>${XB.length?`광장에 선물상자 ${XB.length}개가 숨어 있어요. 찾아보세요!`:'오늘 나온 선물상자는 다 찾았어요.'} (${Math.min(xmasState().n,XMAS_GOAL)}/${XMAS_GOAL})</div></div>`:''}<div class="row" style="justify-content:space-between;margin:0 0 8px;gap:6px;flex-wrap:wrap"><div><b style="font-family:var(--display);font-weight:400;font-size:1.15rem">${esc(vName())} 광장</b><br><span class="grow"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#3fbf6f;margin-right:5px"></i>지금 광장에 ${online}명</span></div><div class="row" style="gap:6px"><button class="btn small ghost" data-a="village">마을 코드</button><button class="btn small" data-a="roster">냥이 목록 ${online}/${total}</button></div></div><div class="plaza" id="plaza">${plazaBG}${skyHTML(true)}${boardHTML()}${aqBldHTML()}${isAutumn()?leafFallHTML()+LV.map(l=>`<button class="leafp" data-a="leaf" data-v="${l.i}" style="left:${l.x}%;top:${l.y}%;z-index:${Math.round(l.y)+1}" aria-label="${l.gold?'황금 은행잎':'낙엽'} 줍기"><svg viewBox="-12 -12 24 24">${l.gold?GINKGO(0,0,1.15):MAPLE(0,0,1,'#e8562a',l.rot)}</svg></button>`).join(''):''}${isXmas()?snowHTML()+XB.map(b=>`<button class="xbox" data-a="xbox" data-v="${b.i}" style="left:${b.x}%;top:${b.y}%;z-index:${Math.round(b.y)+1}" aria-label="선물상자 열기">${GIFT_SVG(b.i===1?'#2f7fd0':b.i===2?'#9a5cd0':'#e2453c')}</button>`).join(''):''}${list.map((c,i)=>{const v=live(c);const p=plazaPos(c.id,i,list.length);const ou=S.users[c.owner]||{};const on=ou.seen&&now()-ou.seen<3*MIN;
+  return`${vEntries().some(([k,x])=>x&&x.hall)?'<button class="btn ghost block" style="margin-bottom:10px" data-a="hall" data-v="v">🏛 우리 마을 명예의 전당</button>':''}${LW.map(w=>`<div class="abanner" style="background:linear-gradient(90deg,#fff0f5,#fff8e8);border-color:#ffd6e3"><svg viewBox="0 0 24 24" style="width:28px;flex:none"><path d="M12 21 s-9,-6 -9,-12 a4.5,4.5 0 0 1 9,-2 a4.5,4.5 0 0 1 9,2 c0,6 -9,12 -9,12z" fill="#ff6f91"/></svg><div style="flex:1"><b style="color:var(--pink-d)">지금 결혼식 중!</b><br>${esc(wedNames(w))} · ${dur(w.end-now())} 남음</div><button class="btn small" data-a="wgo" data-v="${w.id}">가기</button></div>`).join('')}${isAutumn()?`<div class="abanner"><svg viewBox="-12 -12 24 24" style="width:30px;flex:none">${MAPLE(0,0,1.1,'#e8562a',-15)}</svg><div><b>가을 낙엽 줍기</b><br>${LV.length?`광장에 낙엽 ${LV.length}장이 떨어져 있어요. 눌러서 주워요!`:'지금 떨어진 낙엽은 다 주웠어요.'} (모은 낙엽 ${leafState().n}장)</div></div>`:''}${isXmas()?`<div class="xbanner"><div style="width:34px;flex:none">${GIFT_SVG()}</div><div><b>메리 크리스마스!</b><br>${XB.length?`광장에 선물상자 ${XB.length}개가 숨어 있어요. 찾아보세요!`:'오늘 나온 선물상자는 다 찾았어요.'} (${Math.min(xmasState().n,XMAS_GOAL)}/${XMAS_GOAL})</div></div>`:''}<div class="row" style="justify-content:space-between;margin:0 0 8px;gap:6px;flex-wrap:wrap"><div><b style="font-family:var(--display);font-weight:400;font-size:1.15rem">${esc(vName())} 광장</b><br><span class="grow"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#3fbf6f;margin-right:5px"></i>지금 광장에 ${online}명</span></div><div class="row" style="gap:6px"><button class="btn small ghost" data-a="village">마을 코드</button><button class="btn small" data-a="roster">냥이 목록 ${online}/${total}</button></div></div><div class="plaza" id="plaza">${plazaBG}${skyHTML(true)}${boardHTML()}${aqBldHTML()}${isAutumn()?leafFallHTML()+LV.map(l=>`<button class="leafp" data-a="leaf" data-v="${l.i}" style="left:${l.x}%;top:${l.y}%;z-index:${Math.round(l.y)+1}" aria-label="${l.gold?'황금 은행잎':'낙엽'} 줍기"><svg viewBox="-12 -12 24 24">${l.gold?GINKGO(0,0,1.15):MAPLE(0,0,1,'#e8562a',l.rot)}</svg></button>`).join(''):''}${isXmas()?snowHTML()+XB.map(b=>`<button class="xbox" data-a="xbox" data-v="${b.i}" style="left:${b.x}%;top:${b.y}%;z-index:${Math.round(b.y)+1}" aria-label="선물상자 열기">${GIFT_SVG(b.i===1?'#2f7fd0':b.i===2?'#9a5cd0':'#e2453c')}</button>`).join(''):''}${list.map((c,i)=>{const v=live(c);const p=plazaPos(c.id,i,list.length);const ou=S.users[c.owner]||{};const on=ou.seen&&now()-ou.seen<3*MIN;
     return`<div class="pcat" data-a="card" data-v="${c.id}" data-id="${c.id}" style="left:${p.x}%;top:${p.y}%;z-index:${Math.round(p.y)}" role="button" tabindex="0" aria-label="${esc(title(v))}"><div class="flip" style="transform:scaleX(${p.f})">${v.status==='runaway'?`<svg viewBox="0 0 200 210"><text x="100" y="150" font-size="34" text-anchor="middle" fill="#857c8f" font-family="Jua">가출 중</text></svg>`:catSVG(v,{expr:v.st.mood<25?'sulky':'normal'})}</div><span class="tag"><i class="${on?'on':''}"></i>${esc(title(v))}${v.pop?` · 인기 ${v.pop}`:''}</span></div>`}).join('')}</div>
   ${(()=>{const top=Object.values(S.cats).filter(c=>c&&c.pop>0&&sameVU(c.owner)).sort((a,b)=>b.pop-a.pop).slice(0,5);return top.length?`<div class="sect">인기 랭킹</div><div class="list">${top.map((c,i)=>`<div class="item" data-a="card" data-v="${c.id}" role="button" tabindex="0" style="cursor:pointer"><b style="font-family:var(--display);font-weight:400;width:22px;color:${i===0?'#d99a1e':'var(--muted)'}" class="num">${i+1}</b><div class="thumb" style="width:44px;height:44px;flex-basis:44px">${catSVG(c,{still:true})}</div><div class="tx"><b>${esc(title(c))}</b><span>${FLOWER_IDS.filter(f=>(c.flowers||{})[f]).map(f=>ITEMS[f].n+' '+c.flowers[f]).join(' · ')}</span></div><span class="chip gold num">인기 ${c.pop}</span></div>`).join('')}</div>`:''})()}
   <p class="online" style="margin:10px 2px">지금 ${online}명 접속 중 · 고양이를 누르면 쓰다듬기, 말 걸기, 꽃 선물, 청혼을 할 수 있어요. 쓰다듬을수록 친밀도가 올라요.${DEMO?' 예시 친구 3명이 함께 있어요.':''}</p>`;
@@ -3521,7 +3609,7 @@ function viewCats(){
   ${viewCols()}
   ${viewStrayAlbum()}
   <div class="row" style="margin-top:12px"><button class="btn teal block" data-a="visit" data-v="${S.me}">우리 집 방명록 보기 (${Object.keys(u.book||{}).length}개 · 누적 방문 ${u.visitTotal||0}명)</button></div>
-  <div class="panel" style="margin-top:12px"><p class="lead" style="margin:0 0 10px">광장에는 대표 고양이 한 마리만 나가요. 결혼한 고양이는 조건을 채우면 아기를 가질 수 있어요(결혼 2일 뒤부터, 5일에 한 번, 800코인).</p>${(u.inv||{}).adopt?`<button class="btn block" data-a="adopt">분양권으로 새 고양이 데려오기</button>`:'<p class="grow" style="margin:0">분양권(1,000코인)이 있으면 새 고양이를 직접 만들어 데려올 수도 있어요.</p>'}</div>`;
+  <div class="panel" style="margin-top:12px"><button class="btn ghost block" style="margin-bottom:10px" data-a="hall">🏛 명예의 전당${(u.gradN||0)?` · 졸업 ${u.gradN}번`:''}</button>${myCats().filter(c=>c.stage==='elder').map(c=>`<button class="btn block" style="margin-bottom:8px" data-a="gradtalk" data-v="${c.id}">🎓 ${esc(c.name)}와(과) 졸업 이야기 나누기</button>`).join('')}<p class="lead" style="margin:0 0 10px">함께 살 수 있는 고양이는 최대 ${MAX_CATS}마리예요 (지금 ${myCats().length}마리). 광장에는 대표 고양이 한 마리만 나가요. 결혼한 고양이는 조건을 채우면 아기를 가질 수 있어요(결혼 2일 뒤부터, 5일에 한 번, 800코인).</p>${(u.inv||{}).adopt?`<button class="btn block" data-a="adopt">분양권으로 새 고양이 데려오기</button>`:'<p class="grow" style="margin:0">분양권(1,000코인)이 있으면 새 고양이를 직접 만들어 데려올 수도 있어요.</p>'}</div>`;
 }
 function secretList(){return Object.entries((me()&&me().secret)||{}).map(([k,m])=>Object.assign({k},m)).sort((a,b)=>b.at-a.at)}
 function openSecretReply(to){
@@ -3711,16 +3799,17 @@ function viewCreate(){
   const sw=(key,list,custom)=>`<div class="sw">${list.map(([n,h])=>`<button style="background:${h}" class="${L[key]===h?'on':''}" title="${n}" aria-label="${n}" data-a="lk" data-k="${key}" data-v="${h}"></button>`).join('')}${custom?`<label class="custom" title="직접 고르기"><input type="color" data-k="${key}" class="lkc" aria-label="직접 고르기" value="${L[key]}"></label>`:''}</div>`;
   const ch=(key,list)=>`<div class="ch">${list.map(([v,n])=>`<button class="${String(L[key])===String(v)?'on':''}" data-a="lk" data-k="${key}" data-v="${v}">${n}</button>`).join('')}</div>`;
   let body='';
-  if(step==='fur')body=`<div class="opt"><h3>성별을 골라주세요${L.gender?'':' (필수)'}</h3>${ch('gender',[['m','수컷 ♂'],['f','암컷 ♀']])}</div><div class="opt"><h3>털 색</h3>${sw('coat',COATS,1)}</div>`;
-  if(step==='pat')body=`<div class="opt"><h3>무늬</h3>${ch('pattern',PATTERNS)}</div>${L.pattern!=='none'?`<div class="opt"><h3>무늬 색</h3>${sw('pcolor',PCOLS,1)}</div>`:''}`;
-  if(step==='face')body=`<div class="opt"><h3>눈 색${L.eyeL!==L.eyeR?' (왼쪽)':''}</h3>${sw('eyeL',EYES)}</div><div class="opt"><h3>오드아이</h3>${ch('odd',[['0','아니요'],['1','네, 오른쪽 눈 색 따로']])}</div>${d.odd?`<div class="opt"><h3>오른쪽 눈 색</h3>${sw('eyeR',EYES)}</div>`:''}<div class="opt"><h3>귀</h3>${ch('ear',EARS)}</div><div class="opt"><h3>코 색</h3>${sw('nose',NOSES)}</div><div class="opt"><h3>볼터치</h3>${ch('blush',[['true','있음'],['false','없음']])}</div>`;
+  const gN=adopt?((me()||{}).gradN||0):0,lock=(n,t)=>adopt?`<p class="grow" style="margin:4px 0 0">🔒 졸업 ${n}번이면 ${t}이(가) 열려요 (지금 ${gN}번)</p>`:'';
+  if(step==='fur')body=`<div class="opt"><h3>성별을 골라주세요${L.gender?'':' (필수)'}</h3>${ch('gender',[['m','수컷 ♂'],['f','암컷 ♀']])}</div><div class="opt"><h3>털 색</h3>${sw('coat',COATS,1)}</div><div class="opt"><h3>✨ 특별한 털 <span class="chip gold">명예의 전당 유산</span></h3>${gN>=1?ch('fx',[['','없음'],['silver','은빛 반짝이'],['gold','금빛 반짝이'],['lavender','라벤더 반짝이'],...(gN>=5?[['rainbow','🌈 무지개'],['aurora','오로라'],['galaxy','은하수']]:[])]):''}${gN<1?lock(1,'반짝이 털'):gN<5?lock(5,'전설 털(무지개·오로라·은하수)'):''}</div>`;
+  if(step==='pat')body=`<div class="opt"><h3>무늬</h3>${ch('pattern',gN>=3?[...PATTERNS,['heart','💗 하트 무늬'],['star','⭐ 별 무늬']]:PATTERNS)}${gN<3?lock(3,'하트·별 무늬'):''}</div>${L.pattern!=='none'?`<div class="opt"><h3>무늬 색</h3>${sw('pcolor',PCOLS,1)}</div>`:''}`;
+  if(step==='face')body=`<div class="opt"><h3>눈 색${L.eyeL!==L.eyeR?' (왼쪽)':''}</h3>${sw('eyeL',EYES)}</div><div class="opt"><h3>✨ 특별한 눈</h3>${gN>=2?ch('eyeFx',[['','보통'],['star','반짝 별눈'],['heart','하트 눈']]):''}${gN<2?lock(2,'별눈·하트 눈'):''}</div><div class="opt"><h3>오드아이</h3>${ch('odd',[['0','아니요'],['1','네, 오른쪽 눈 색 따로']])}</div>${d.odd?`<div class="opt"><h3>오른쪽 눈 색</h3>${sw('eyeR',EYES)}</div>`:''}<div class="opt"><h3>귀</h3>${ch('ear',EARS)}</div><div class="opt"><h3>코 색</h3>${sw('nose',NOSES)}</div><div class="opt"><h3>볼터치</h3>${ch('blush',[['true','있음'],['false','없음']])}</div>`;
   if(step==='body')body=`<div class="opt"><h3>체형</h3>${ch('build',BUILDS)}</div><div class="opt"><h3>꼬리</h3>${ch('tail',TAILS)}</div>`;
   if(step==='name')body=`<div class="field"><label for="cn">고양이 이름</label><input id="cn" maxlength="8" value="${esc(d.name||'')}" placeholder="예: 보리"></div>
     ${adopt?'':`<div class="field"><label for="on">주인이름 (친구들에게 보여요)</label><input id="on" maxlength="10" value="${esc(d.owner||'')}" placeholder="예: 율"></div>
     <div class="field"><label for="op">비밀번호 4자리 (다른 기기에서 들어올 때 써요)</label><input id="op" maxlength="4" inputmode="numeric" type="password" value="${esc(d.pin||'')}"></div>`}
     <p class="grow">성별: ${L.gender==='m'?'수컷 ♂':L.gender==='f'?'암컷 ♀':'<b style="color:#c43d5c">아직 안 골랐어요 (털 탭 맨 위)</b>'}</p><p class="grow" id="np">${esc(d.owner||'주인')}의 ${esc(d.name||'고양이')}</p><p class="err" id="ce"></p><button class="btn block" data-a="finish">${adopt?'분양받기':'우리 가족이 됐어요'}</button>`;
   const i=steps.findIndex(s=>s[0]===step);
-  return`<div class="creator stack" style="padding-top:14px"><div class="row" style="justify-content:space-between"><h1 style="font-size:1.4rem">${adopt?'새 고양이 분양받기':'나만의 고양이 만들기'}</h1><button class="btn ghost small" data-a="${adopt?'cancelAdopt':'gate'}">${adopt?'취소':'뒤로'}</button></div>
+  return`<div class="creator stack" style="padding-top:14px"><div class="row" style="justify-content:space-between"><h1 style="font-size:1.4rem">${adopt?'새 고양이 분양받기':'나만의 고양이 만들기'}</h1>${adopt&&S.gradNew&&!myCats().length?'':`<button class="btn ghost small" data-a="${adopt?'cancelAdopt':'gate'}">${adopt?'취소':'뒤로'}</button>`}</div>
   <div class="preview"><button class="btn ghost small rand" data-a="random">랜덤</button>${catSVG({look:L,stage:'kitten'},{})}</div>
   <div class="tabs">${steps.map(([k,l])=>`<button class="${k===step?'on':''}" data-a="step" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="stack">${body}</div>
@@ -3794,7 +3883,7 @@ document.addEventListener('click',async e=>{
       if(!d.name){err.textContent='고양이 이름을 지어주세요.';break}
       if(S.createMode==='adopt'){
         if(!(await useItem('adopt'))){err.textContent='분양권이 없어요.';break}
-        const c=newCat(S.me,d.name,d.look);await Store.set('cats/'+c.id,c);await Store.set('users/'+S.me+'/active',c.id);log(`${ownerName(S.me)}님이 새 가족 ${c.name}${eulReul(c.name).slice(-1)} 분양받았어요.`);S.screen='app';S.view='home';render();toast('새 가족이 생겼어요!');break}
+        const c=newCat(S.me,d.name,d.look);const lg=(me()||{}).legacy;if(lg){c.smart=lg.smart||0;c.strong=lg.strong||0;await Store.set('users/'+S.me+'/legacy',null)}await Store.set('cats/'+c.id,c);await Store.set('users/'+S.me+'/active',c.id);if(!me().main||!S.cats[me().main]||S.cats[me().main].owner!==S.me)await Store.set('users/'+S.me+'/main',c.id);S.gradNew=false;log(`${ownerName(S.me)}님이 새 가족 ${c.name}${eulReul(c.name).slice(-1)} 분양받았어요.`);S.screen='app';S.view='home';render();toast('새 가족이 생겼어요!');break}
       if(!d.owner||d.owner.trim().length<1){err.textContent='주인이름을 적어주세요.';break}
       if(!/^\d{4}$/.test(d.pin||'')){err.textContent='비밀번호는 숫자 4자리예요.';break}
       try{el.disabled=true;await register(d.owner,d.pin,d.name,d.look);S.view='home'}catch(x){err.textContent=String(x);el.disabled=false}break}
@@ -3881,6 +3970,14 @@ document.addEventListener('click',async e=>{
     case'weat':await wedEat(v,el.dataset.k);break;
     case'wpetal':S.petal=now()+3500;render();setTimeout(()=>{if(S.view==='wedding')render()},3600);break;
     case'xbox':await openXbox(+v);break;
+    case'gradtalk':gradTalk(v);break;
+    case'gradpick':gradConfirm(v,el.dataset.k);break;
+    case'graddo':await gradDo(v,el.dataset.k);break;
+    case'hall':openHall(v==='v'?'v':(S.hallTab||'me'));break;
+    case'halltab':S.hallTab=v;openHall(v);break;
+    case'hallone':openHallOne(v,el.dataset.k);break;
+    case'pcard':openPostcard(v,+el.dataset.k);break;
+    case'gradnew':closeSheet();S.gradNew=true;S.createMode='adopt';S.draft={look:Object.assign(randomLook(),{gender:null}),step:'fur'};S.screen='create';render();break;
     case'trickvis':await trickVisit(v);break;
     case'trickshow':trickShow(v);break;
     case'trickagain':trickAgain(v);break;
@@ -3931,7 +4028,7 @@ document.addEventListener('click',async e=>{
     case'active':await Store.set('users/'+S.me+'/active',v);S.view='home';render();break;
     case'main':{const c=S.cats[v];await Store.set('users/'+S.me+'/main',v);toast(`${c.name}${iGa(c.name).slice(-1)} 광장 대표가 됐어요`);break}
     case'baby':babySheet(v);break;
-    case'adopt':S.createMode='adopt';S.draft={look:Object.assign(randomLook(),{gender:null}),step:'fur'};S.screen='create';render();break;
+    case'adopt':if(myCats().length>=MAX_CATS){toast(`고양이는 최대 ${MAX_CATS}마리까지 함께 살 수 있어요`);break}S.createMode='adopt';S.draft={look:Object.assign(randomLook(),{gender:null}),step:'fur'};S.screen='create';render();break;
     case'settings':openSettings();break;
     case'install':if(S.installEvt){S.installEvt.prompt();S.installEvt=null;closeSheet()}break;
     case'logout':logout();break;
