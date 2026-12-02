@@ -617,6 +617,7 @@ button,a,input,select,textarea,[data-a]{touch-action:manipulation}
 .cmsg{display:flex;gap:6px;align-items:flex-end;max-width:86%}.cmsg p{margin:2px 0 0;padding:8px 12px;border-radius:16px;background:#fff;border:1px solid var(--line);font-size:.93rem;line-height:1.4;word-break:break-all}.cmsg small{font-size:.72rem;color:var(--muted)}.cmsg .ct{display:block;margin-top:2px}
 .cmsg.right{align-self:flex-end;flex-direction:row-reverse;text-align:right}.cmsg.right p{background:var(--pink);color:#fff;border-color:var(--pink)}
 .cav{width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:#fff;overflow:hidden;border:1px solid var(--line)}.cav svg{width:100%;height:100%}.cav.who{display:flex;align-items:center;justify-content:center;background:var(--teal-l);font-weight:700;color:var(--ink)}
+.mbug.rustle svg{animation:rustle .5s ease-in-out infinite;transform-origin:50% 100%}@keyframes rustle{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
 </style>
 </head>
 <body>
@@ -1031,8 +1032,8 @@ function ptypeOf(c){
 }
 const ptLine=(c,kind)=>pick((PT[ptypeOf(c)]||PT.aloof)[kind]);
 function bumpTr(c,o){c.tr=c.tr||{};for(const k in o)c.tr[k]=(c.tr[k]||0)+o[k]}
-function famChips(c){let h='';if(c.preg)h+=`<span class="chip pink">🤰 ${c.preg.due>now()?'출산까지 '+dur(c.preg.due-now()):'곧 태어나요!'}</span>`;const sp=c.spouse&&S.cats[c.spouse];if(sp)h+=`<span class="chip gold">💍 ${esc(sp.name)}의 배우자</span>`;
-  const pa=c.parents&&S.cats[c.parents.a],pb=c.parents&&S.cats[c.parents.b];if(pa||pb)h+=`<span class="chip gold">🍼 ${[pa,pb].filter(Boolean).map(x=>esc(x.name)).join('·')}의 ${birthOrd(c)}</span>`;return h}
+function famChips(c){let h='';if(c.preg)h+=`<span class="chip pink">${c.preg.due>now()?'출산까지 '+dur(c.preg.due-now()):'곧 태어나요!'}</span>`;const sp=c.spouse&&S.cats[c.spouse];if(sp)h+=`<span class="chip gold">💍 ${esc(sp.name)}의 배우자</span>`;
+  const pa=c.parents&&S.cats[c.parents.a],pb=c.parents&&S.cats[c.parents.b];if(pa||pb)h+=`<span class="chip gold">${[pa,pb].filter(Boolean).map(x=>esc(x.name)).join('·')}의 ${birthOrd(c)}</span>`;return h}
 const QUIRKS=['박스 성애자','꾹꾹이 장인','창밖 구경러','츄르 감별사','꼬리 사냥꾼','새벽 우다다','식빵 굽기 장인','골골송 가수','발라당 전문가','눈치 백단','밀당 고수','집사 바라기','명당 탐색가','택배 상자 검수관','양말 도둑','물 마시기 장인','이불 속 탐험가','종이봉투 수집가','키보드 위 낮잠러','벌레 사냥꾼','햇빛 일광욕러','숨숨집 애호가','방울 소리 반응러','높은 곳 정복자','혼잣말 냐옹러','발 냄새 감별사','기지개 장인','꼬리 흔들기 달인','털실 해체 전문가','소파 스크래처'];
 function personality(c){
   const a=c.aff||0;const base=a<10?'경계심 많은':a<20?'까칠한':a<35?'새침한':a<50?'무난한':a<65?'상냥한':a<80?'다정한':a<92?'애교 많은':'천사 개냥이';
@@ -2193,7 +2194,7 @@ function kidHTML(){const sp=spHere();const spH=sp?`<div class="catwrap spw" data
 function kidHTML0(){const k=kidHere();if(!k)return'';const sl=k.sleepUntil>now();return`<div class="catwrap kidw" data-a="card" data-v="${k.id}" role="button" tabindex="0" aria-label="${esc(k.name)}"><span class="kidtag">${esc(k.name)} · 놀러 옴</span><div class="flip">${catSVG(k,{expr:sl?'sleep':'happy'})}</div></div>`}
 function openKids(){const L=myKids(),SP=mySpouses(),v=(me()||{}).kidVisit,here=kidHere(),sh=spHere(),sv=(me()||{}).spVisit;
   const row=(c,sub,btn)=>`<div class="item"><div class="thumb" style="width:52px;height:52px;flex-basis:52px">${catSVG(live(c),{still:true})}</div><div class="tx"><b>${esc(c.name)}</b><span>${sub}</span></div><div class="row" style="flex-direction:column;gap:6px">${btn}</div></div>`;
-  openSheet(`<h2>👨‍👩‍👧 가족 부르기</h2><p class="lead">다른 집에 사는 가족을 2시간 동안 우리 집에 데려오거나, 내 냥이를 배우자 집에 보내요. 놀러 온 가족을 누르면 쓰다듬기, 간식 주기, 말 걸기를 할 수 있어요.</p>
+  openSheet(`<h2>가족 부르기</h2><p class="lead">다른 집에 사는 가족을 2시간 동안 우리 집에 데려오거나, 내 냥이를 배우자 집에 보내요. 놀러 온 가족을 누르면 쓰다듬기, 간식 주기, 말 걸기를 할 수 있어요.</p>
   ${SP.length?`<div class="sect">배우자</div><div class="list">${SP.map(sp=>{const on=sh&&sh.id===sp.id;const mine=myCats().find(m=>m.spouse===sp.id);return row(sp,`${esc(ownerName(sp.owner))}님 집에 살아요${on?' · '+dur(sv.until-now())+' 더 같이 있어요':''}`,(on?`<button class="btn small ghost" data-a="spsend">집에 보내기</button>`:`<button class="btn small" data-a="spcall" data-v="${sp.id}">우리 집에 부르기</button>`)+(mine?`<button class="btn small" style="background:#ffb3c9" data-a="spgo" data-v="${mine.id}">${esc(mine.name)} 보내기</button>`:''))}).join('')}</div>`:''}
   ${L.length?`<div class="sect">아기</div><div class="list">${L.map(k=>{const on=here&&here.id===k.id;const pa=[S.cats[k.parents.a],S.cats[k.parents.b]].filter(Boolean).map(x=>x.name).join('·');return row(k,`${esc(pa)}의 ${birthOrd(k)} · ${esc(ownerName(k.owner))}님 집${on?' · '+dur(v.until-now())+' 더 놀아요':''}`,on?`<button class="btn small ghost" data-a="kidsend">집에 보내기</button>`:`<button class="btn small" data-a="kidcall" data-v="${k.id}">데려오기</button>`)}).join('')}</div>`:''}
   ${!SP.length&&!L.length?'<div class="empty">다른 집에 사는 가족이 없어요.</div>':''}
@@ -2208,7 +2209,7 @@ function babySheet(id){
   const c=live(S.cats[id]),sp=c.spouse&&live(S.cats[c.spouse]);if(!sp)return toast('결혼한 고양이만 아기를 가질 수 있어요');
   const pg=pregOf(c);
   if(pg){const left=pg.p.due-now();
-    if(left>0)return openSheet(`<h2>🤰 ${esc(pg.mom.name)}${iGa(pg.mom.name).slice(-1)} 아기를 품고 있어요</h2><p class="lead">출산까지 <b>${dur(left)}</b> 남았어요. 어떤 아기일지는 태어나는 날 알 수 있어요!</p><div class="bar" style="height:10px;margin:8px 0 14px"><i style="width:${Math.min(100,(1-left/PREG_MS)*100)}%;background:#ff9fb3"></i></div><p class="grow">태어나면 ${esc(ownerName(pg.p.owner))}님이 아기 이름을 지어 줄 수 있어요.</p><button class="btn block" data-a="close">기다릴게요</button>`);
+    if(left>0)return openSheet(`<h2>${esc(pg.mom.name)}${iGa(pg.mom.name).slice(-1)} 아기를 품고 있어요</h2><p class="lead">출산까지 <b>${dur(left)}</b> 남았어요. 어떤 아기일지는 태어나는 날 알 수 있어요!</p><div class="bar" style="height:10px;margin:8px 0 14px"><i style="width:${Math.min(100,(1-left/PREG_MS)*100)}%;background:#ff9fb3"></i></div><p class="grow">태어나면 ${esc(ownerName(pg.p.owner))}님이 아기 이름을 지어 줄 수 있어요.</p><button class="btn block" data-a="close">기다릴게요</button>`);
     if(pg.p.owner!==S.me)return toast(`아기가 태어날 준비가 됐어요! ${ownerName(pg.p.owner)}님이 맞이해 줄 거예요`);
     const preview={look:pg.p.look,stage:'kitten'};
     openSheet(`<div class="celebc"><div class="confetti">${confettiHTML()}</div><h2>아기가 태어났어요!</h2><p class="lead">${esc(c.name)}${waGwa(c.name).slice(-1)} ${esc(sp.name)}를 닮은 ${pg.p.look.gender==='m'?'남자':'여자'} 아기예요.</p>
@@ -2225,7 +2226,7 @@ function babySheet(id){
     };return}
   const why=babyCheck(c,sp);if(why)return toast(why);
   openSheet(`<h2>아기를 가질까요?</h2><p class="lead">${esc(c.name)}${waGwa(c.name).slice(-1)} ${esc(sp.name)}에게 아기가 찾아와요. 준비물 비용으로 <b>800코인</b>이 들어요.</p>
-  <div class="list"><div class="item"><div class="tx"><b>🤰 임신 기간 2일</b><span>2일 뒤에 아기가 태어나요</span></div></div><div class="item"><div class="tx"><b>🎁 어떤 아기일까?</b><span>생김새와 성별은 지금 딱 한 번 정해지고, 태어나는 날 공개돼요</span></div></div></div>
+  <div class="list"><div class="item"><div class="tx"><b>임신 기간 2일</b><span>2일 뒤에 아기가 태어나요</span></div></div><div class="item"><div class="tx"><b>🎁 어떤 아기일까?</b><span>생김새와 성별은 지금 딱 한 번 정해지고, 태어나는 날 공개돼요</span></div></div></div>
   <p class="err" id="be"></p><button class="btn block" id="bok" style="margin-top:10px">아기 갖기 (800코인)</button>`);
   $('#bok').onclick=async()=>{
     $('#bok').disabled=true;const mom=sp.look.gender==='f'&&c.look.gender!=='f'?sp:c;
@@ -2234,7 +2235,7 @@ function babySheet(id){
     await Store.tx('cats/'+mom.id+'/preg',x=>{if(x){ok=false;return}ok=true;return{at:t,due:t+PREG_MS,look:L,owner:S.me,dad:mom.id===c.id?sp.id:c.id}});
     if(!ok){await addCoins(800);$('#be').textContent='이미 아기를 품고 있어요.';return}
     await Store.update({[`cats/${c.id}/lastBabyAt`]:t,[`cats/${sp.id}/lastBabyAt`]:t});
-    log(`🤰 ${title(mom)}${iGa(mom.name).slice(-1)} 아기를 품었어요! 2일 뒤에 태어나요`);closeSheet();toast('아기가 찾아왔어요! 2일 뒤에 태어나요',3500);
+    log(`${title(mom)}${iGa(mom.name).slice(-1)} 아기를 품었어요! 2일 뒤에 태어나요`);closeSheet();toast('아기가 찾아왔어요! 2일 뒤에 태어나요',3500);
   };
 }
 
@@ -3369,18 +3370,19 @@ async function buyHoney(){let why='';await Store.tx('users/'+S.me,u=>{if(!u)retu
 function bugLeft(u){const f=(u||me()||{}).bug||{};if(f.until>now())return 0;if(f.until&&f.until<=now())return BUG_N;return f.left==null?BUG_N:f.left}
 function viewBugTab(){
   const u=me(),f=u.bug||{},left=bugLeft(u),rest=f.until>now()?f.until-now():0;
-  return`<div class="panel stack" style="background:#f3faee;border-color:#d4ebc8"><h2>냥이 풀숲 채집</h2><p class="lead" style="margin:0">꿀을 발라 두면 곤충이 모여요. 곤충 둘레의 동그라미가 <b>초록 칸에 들어올 때</b> 잠자리채를 휘둘러요. 희귀한 곤충일수록 빠르고 칸이 좁아요. <b style="color:#c43d3d">말벌은 휘두르면 쏘여요!</b> 기다리면 그냥 지나가요. (알약으로 치료) 잠자리채를 ${BUG_N}번 휘두르면 10분 쉬어요.</p>
+  return`<div class="panel stack" style="background:#f3faee;border-color:#d4ebc8"><h2>냥이 풀숲 채집</h2><p class="lead" style="margin:0">꿀을 발라 두면 곤충이 모여요. 곤충 둘레의 동그라미가 <b>초록 칸에 들어올 때</b> 잠자리채를 휘둘러요. 희귀한 곤충일수록 빠르고 칸이 좁아요. 무엇이 숨어 있는지는 잡아 봐야 알아요. <b style="color:#c43d3d">말벌을 잡으면 쏘여요!</b> (알약으로 치료) 잠자리채를 ${BUG_N}번 휘두르면 10분 쉬어요.</p>
   <div class="item" style="background:#fffbea"><div class="thumb" style="width:44px;height:44px;flex-basis:44px">${honeyPic()}</div><div class="tx"><b>채집용 꿀 ${(u.inv||{}).honey||0}개</b><span>곤충을 부를 때마다 1개 · ${HONEY_PACK.n}개 묶음 ${HONEY_PACK.p}코인</span></div><button class="btn small" data-a="buyhoney" ${(u.coins||0)<HONEY_PACK.p?'disabled':''}>${HONEY_PACK.n}개 사기</button></div>
   <button class="btn block" style="background:#5fae6a" data-a="buggo" ${rest||!((u.inv||{}).honey)?'disabled':''}>${rest?`쉬는 중 · ${dur(rest)} 뒤에 다시`:!((u.inv||{}).honey)?'꿀이 있어야 채집할 수 있어요':`채집하러 가기 · ${left}번 남음`}</button></div>
   <div class="panel stack" style="background:#f7fbf3;border-color:#dcebd0"><b style="font-family:var(--display);font-weight:400;font-size:1.1rem">채집 도감</b><p class="grow" style="margin:0">곤충 ${dexCount(S.me,'bug')} / ${BUGDEX.length}종 · 잡은 횟수 ${f.cnt||0}번 · 지금 나오는 곤충 ${BUGDEX.filter(x=>condOk(x)).length}종</p>
   <p class="grow" style="margin:0">계절, 낮과 밤, 날씨에 따라 나오는 곤충이 달라요. 마을에서 처음 잡으면 <b>광장의 마을 채집관</b>에 이름이 남아요.</p>
   <div class="row"><button class="btn small" style="flex:1" data-a="dex" data-v="${S.me}" data-k="bug">도감 보기</button><button class="btn small teal" style="flex:1" data-a="aqua" data-k="bug">마을 채집관 가기</button></div></div>`;
 }
+const BUSH_SVG=`<svg viewBox="0 0 100 80"><path d="M12,78 Q8,46 26,40 Q24,18 44,22 Q52,6 66,20 Q86,16 84,40 Q96,48 90,78Z" fill="#5aa85e" stroke="#3d8a48" stroke-width="3" stroke-linejoin="round"/><path d="M30,70 Q32,52 40,46 M52,72 Q52,48 58,38 M70,70 Q70,54 76,48" stroke="#7cc47a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="36" cy="34" r="3" fill="#ffd166"/><circle cx="74" cy="30" r="2.6" fill="#ff9fb3"/></svg>`;
 function bugGame(){
   if(bugLeft()<=0)return toast('조금 쉬었다가 다시 채집해요');
   if(!((me().inv||{}).honey))return toast('채집용 꿀이 없어요. 채집 탭에서 꿀을 사 주세요');
   const c=activeCat();
-  openSheet(`<h2>냥이 풀숲 채집</h2><p class="lead">곤충 둘레의 하얀 동그라미가 줄어들어요. <b>초록 칸에 들어왔을 때</b> '휘두르기'(또는 풀숲 아무 데나)를 누르면 잡혀요. 희귀할수록 빠르고 칸이 좁아요. <b>말벌</b>은 휘두르지 말고 기다려요!</p>
+  openSheet(`<h2>냥이 풀숲 채집</h2><p class="lead">곤충 둘레의 하얀 동그라미가 줄어들어요. <b>초록 칸에 들어왔을 때</b> '휘두르기'(또는 풀숲 아무 데나)를 누르면 잡혀요. 무엇이 숨어 있는지는 잡아 봐야 알아요. 희귀할수록 빠르고 칸이 좁아요. <b>말벌</b>이 숨어 있을 수도 있어요!</p>
   <div class="meadow" id="mdw" data-live="1"><svg class="mbg" viewBox="0 0 320 200" preserveAspectRatio="none"><rect width="320" height="200" fill="#cfeefc"/><path d="M0 110 Q80 90 160 104 T320 96 V200 H0Z" fill="#9fd68a"/><path d="M0 140 Q90 124 180 138 T320 132 V200 H0Z" fill="#7cc46b"/>${Array.from({length:22},(_,i)=>`<path d="M${i*15+4} 200 q${i%2?4:-4} -26 ${i%3-1} -${30+i%4*8}" stroke="#4e9a46" stroke-width="3" fill="none" stroke-linecap="round"/>`).join('')}${[[40,120,'#ff8fab'],[110,150,'#ffd166'],[250,128,'#fff'],[290,160,'#c9a2ff'],[180,168,'#ff8fab']].map(([x,y,cl])=>`<circle cx="${x}" cy="${y}" r="5" fill="${cl}"/><circle cx="${x}" cy="${y}" r="2" fill="#ffd166"/>`).join('')}</svg>
   <div class="mcat">${c?catSVG(live(c),{still:true}):''}</div><div class="mbug" id="mbug" hidden></div><div class="fmsg" id="bmsg">시작을 눌러주세요</div></div>
   <div class="gstat num"><span id="bleft">남은 횟수 ${bugLeft()}</span><span id="bhoney">꿀 ${((me().inv||{}).honey)||0}개</span><span id="bcnt">잡은 것 0</span></div>
@@ -3391,11 +3393,11 @@ function bugGame(){
   const spawn=async()=>{if(!$('#mdw'))return stop();if(!(await useItem('honey'))){msg('꿀이 다 떨어졌어요. 채집 탭에서 꿀을 사 주세요');const b=$('#bbtn');b.hidden=false;b.textContent='닫기';b.onclick=closeSheet;return}const hb=$('#bhoney');if(hb)hb.textContent='꿀 '+(((me().inv||{}).honey)||0)+'개';busy=false;const x=bugRoll();const life=x.shark?2500:x.junk?2000:[0,2100,1700,1350,1050][x.r];
     const T=x.shark?2300:x.junk?2300:[0,1900,1600,1300,1050][x.r],zw=x.shark?.3:x.junk?.32:[0,.26,.2,.15,.11][x.r],zc=.4+Math.random()*.08;
     cur={x,t0:now(),T,zw,zc,px:28+Math.random()*44,py:50+Math.random()*8};
-    bg.innerHTML=bugPic(x.k);bg.hidden=false;bg.className='mbug big in';bg.style.left=cur.px+'%';bg.style.top=cur.py+'%';bg.style.transform='translate(-50%,-50%)';
+    bg.innerHTML=BUSH_SVG;bg.hidden=false;bg.className='mbug big in rustle';bg.style.left=cur.px+'%';bg.style.top=cur.py+'%';bg.style.transform='translate(-50%,-50%)';
     let rg=$('#bring');if(!rg){md.insertAdjacentHTML('beforeend','<svg class="bring" id="bring" viewBox="-50 -50 100 100"><circle class="z" r="20" fill="none" stroke="#3fbf6a" stroke-opacity=".55"/><circle class="r" r="46" fill="none" stroke="#fff" stroke-width="3.2"/></svg>');rg=$('#bring')}
     rg.style.left=cur.px+'%';rg.style.top=cur.py+'%';rg.style.display='block';const zc_=rg.querySelector('.z'),rc=rg.querySelector('.r');zc_.setAttribute('r',46*zc);zc_.setAttribute('stroke-width',46*zw);
     const sb=$('#bswing');if(sb){sb.hidden=false;sb.disabled=false}
-    msg(x.shark?'⚠️ 말벌이에요! 휘두르지 말고 기다려요':x.r>=3?'반짝! 특별한 곤충! 초록 칸에서 휘둘러요':'동그라미가 초록 칸에 들어오면 휘둘러요!');
+    msg('풀숲이 바스락! 초록 칸에서 휘둘러요');
     const step=()=>{if(!cur||!$('#mdw'))return;const f=1-(now()-cur.t0)/cur.T;rc.setAttribute('r',Math.max(0,46*f));const inZ=Math.abs(f-cur.zc)<=cur.zw/2;rc.setAttribute('stroke',inZ?'#ffe066':'#fff');
       if(f<=0){if(cur.x.shark){stop();bg.className='mbug out';cur=null;rg.style.display='none';if(sb)sb.hidden=true;msg('휴~ 말벌이 그냥 지나갔어요');after();return}rg.style.display='none';if(sb)sb.hidden=true;flee('놓쳤어요... 날아가 버렸어요');return}raf=requestAnimationFrame(step)};step()};
   const left=()=>bugLeft();
@@ -3538,7 +3540,7 @@ function openDeco(){
   if(tab==='wear'){
     const slots=[['hat','머리'],['body','옷'],['neck','목'],['face','얼굴'],['aura','배경 효과'],['mpet','미니펫']];
     body=slots.map(([s,lab])=>{const own=Object.keys(ITEMS).filter(k=>ITEMS[k].t===s&&inv[k]);
-      if(s==='body'&&c.preg)return`<div class="opt"><h3>${lab}</h3><p class="grow">🤰 임신 중이라 배가 불러서 옷을 입을 수 없어요. 아기가 태어나면 입던 옷을 다시 입어요.</p></div>`;
+      if(s==='body'&&c.preg)return`<div class="opt"><h3>${lab}</h3><p class="grow">임신 중이라 배가 불러서 옷을 입을 수 없어요. 아기가 태어나면 입던 옷을 다시 입어요.</p></div>`;
       return`<div class="opt"><h3>${lab}</h3>${own.length?`<div class="ch">${own.map(k=>`<button class="${c.eq[s]===k?'on':''}" data-a="equip" data-s="${s}" data-v="${c.eq[s]===k?'':k}">${ITEMS[k].n}</button>`).join('')}</div>`:`<p class="grow">아직 없어요. 상점에서 사 오세요.</p>`}</div>`}).join('');
   }else if(tab==='dye'){
     const n=inv.dye||0;
@@ -3616,7 +3618,7 @@ function viewHome(){
   const qq=qNorm(clone(u.q)),qIds=dailyIds(qq.d),qDone=qIds.filter(k=>qq.dc[k]).length,qCan=qClaimable(u);
   const wxb=`<div class="wxbar">${isWeekend()?'<span class="chip gold">주말 경험치 2배!</span>':''}<span class="chip">${PHN[dayPhase()]} · ${WXI[wxOf(kstDay())]} ${WXN[wxOf(kstDay())]} · ${wxTip(c)}</span>${qCan?`<button class="btn small" data-a="goquest">퀘스트 보상 받기 ⭐</button>`:qDone<3||!qq.da?`<button class="btn small ghost" data-a="goquest">오늘의 퀘스트 ${qDone}/3 · ⭐ 모으기</button>`:'<span class="chip gold">오늘 퀘스트 완료!</span>'}</div>`;
   return`${inst}${sw}<div class="scene">${roomScene(u)}${skyHTML(false)}${strayHTML()}${mailboxHTML()}<span class="hint">고양이를 눌러 쓰다듬어 주세요</span>${sleeping?'<span class="zz">z Z</span>':''}
-  ${(()=>{const a=awayAt(c.id);return a?`<div class="awaynote"><b>${esc(c.name)}${eunNeun(c.name).slice(-1)} 지금 ${esc(ownerName(a.host))}님 집에 가 있어요</b><span>${dur(a.until-now())} 뒤에 돌아와요</span><button class="btn small" data-a="callback" data-v="${c.id}">지금 데려오기</button></div>`:''})()}<div class="catwrap${awayAt(c.id)?' away':''}${S.homeAct&&S.homeAct.until>now()?' act-'+S.homeAct.k:''}${fxk?' fx-'+fxk.k:''}${sleeping?' sleeping sg-'+c.stage:''}" data-a="pet" role="button" tabindex="0" aria-label="${esc(c.name)} 쓰다듬기" style="left:${S.homeX||50}%"><div class="bubble">${esc(bub)}</div>${fxk?fxProps(fxk.k,fxk.food):''}${sleeping?`<div class="pillow">${PILLOW}</div>`:''}<div class="flip" style="transform:scaleX(${S.homeFlip||1})">${catSVG(c,{expr})}</div>${sleeping?`<div class="blanket">${BLANKET}</div>`:''}</div>${kidHTML()}</div>${myKids().length||mySpouses().length?`<div class="row" style="margin:-4px 0 0;justify-content:flex-end"><button class="btn small" style="background:#ffb3c9" data-a="kids">👨‍👩‍👧 가족 부르기${famHere()?' · 같이 있어요':''}</button></div>`:''}
+  ${(()=>{const a=awayAt(c.id);return a?`<div class="awaynote"><b>${esc(c.name)}${eunNeun(c.name).slice(-1)} 지금 ${esc(ownerName(a.host))}님 집에 가 있어요</b><span>${dur(a.until-now())} 뒤에 돌아와요</span><button class="btn small" data-a="callback" data-v="${c.id}">지금 데려오기</button></div>`:''})()}<div class="catwrap${awayAt(c.id)?' away':''}${S.homeAct&&S.homeAct.until>now()?' act-'+S.homeAct.k:''}${fxk?' fx-'+fxk.k:''}${sleeping?' sleeping sg-'+c.stage:''}" data-a="pet" role="button" tabindex="0" aria-label="${esc(c.name)} 쓰다듬기" style="left:${S.homeX||50}%"><div class="bubble">${esc(bub)}</div>${fxk?fxProps(fxk.k,fxk.food):''}${sleeping?`<div class="pillow">${PILLOW}</div>`:''}<div class="flip" style="transform:scaleX(${S.homeFlip||1})">${catSVG(c,{expr})}</div>${sleeping?`<div class="blanket">${BLANKET}</div>`:''}</div>${kidHTML()}</div>${myKids().length||mySpouses().length?`<div class="row" style="margin:-4px 0 0;justify-content:flex-end"><button class="btn small" style="background:#ffb3c9" data-a="kids">가족 부르기${famHere()?' · 같이 있어요':''}</button></div>`:''}
   ${wxb}
   ${c.sick?`<div class="panel row" style="background:#ffe3e3;border-color:#ffc4c4;gap:10px;padding:10px 12px"><span style="flex:1;min-width:0;font-size:.9rem"><b style="font-family:var(--display);font-weight:400;color:#c43d3d">${esc(c.name)}${iGa(c.name).slice(-1)} 아파요 (${SICK[c.sick.k]||'감기'})</b><br>기분이 빨리 떨어지고 놀 수 없어요.${c.sick.k==='skin'?' 목욕을 자주 시켜 주세요.':c.sick.k==='bite'?' 낚시하다 상어에게 물렸어요. 알약을 먹여야 나아요.':''}</span><button class="btn small" data-a="pill">알약 먹이기 · ${(u.inv||{}).pill||0}개</button></div>`:''}
   <div class="panel stack"><div class="stats">${statBar('배부름',c.st.hunger,'var(--hunger)')}${statBar('기분',c.st.mood,'var(--mood)')}${statBar('청결',c.st.clean,'var(--clean)')}${statBar('기력',c.st.energy,'var(--energy)')}</div>
@@ -3667,7 +3669,7 @@ function viewCats(){
   const u=me(),cats=myCats();
   return`<div class="list">${cats.map(c0=>{const c=live(c0);const sp=c.spouse&&S.cats[c.spouse];
     return`<div class="item" style="align-items:flex-start"><div class="thumb" style="width:72px;height:72px;flex-basis:72px">${catSVG(c,{still:true})}</div><div class="tx"><b>${esc(c.name)}${c.id===u.main?' <span class="chip gold">광장 대표</span>':''}</b><span>${STAGE[c.stage]} · Lv.${c.lv} · ${c.look.gender==='m'?'수컷':'암컷'} · ${personality(c).join(' · ')}${c.status==='runaway'?' · 가출 중':''}</span>${sp?`<span style="display:block">${esc(title(sp))}${waGwa(sp.name).slice(-1)} 결혼했어요</span>`:''}${c.parents?`<span style="display:block">부모: ${esc((S.cats[c.parents.a]||{}).name||'?')} · ${esc((S.cats[c.parents.b]||{}).name||'?')}</span>`:''}
-    <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn small" data-a="active" data-v="${c.id}">돌보기</button><button class="btn small ghost" data-a="diary" data-v="${c.id}">일기</button>${c.id!==u.main?`<button class="btn small ghost" data-a="main" data-v="${c.id}">대표로 정하기</button>`:''}${sp?(()=>{const pg=pregOf(c);return`<button class="btn small teal" data-a="baby" data-v="${c.id}">${pg?(pg.p.due<=now()?'🍼 아기 맞이하기':`🤰 임신 중 · ${dur(pg.p.due-now())}`):'아기 갖기'}</button>`})():''}${sp&&c.owner===S.me?(()=>{const w=wedOfCat(c);const ph=w&&wedPhase(w);return`<button class="btn small" style="background:#ff9fb3" data-a="wedopen" data-v="${c.id}">${!w?'결혼식 준비':ph==='done'?'결혼식 앨범':ph==='live'?'결혼식 진행 중':'결혼식 준비'}</button>`})():''}</div></div></div>`}).join('')}</div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn small" data-a="active" data-v="${c.id}">돌보기</button><button class="btn small ghost" data-a="diary" data-v="${c.id}">일기</button>${c.id!==u.main?`<button class="btn small ghost" data-a="main" data-v="${c.id}">대표로 정하기</button>`:''}${sp?(()=>{const pg=pregOf(c);return`<button class="btn small teal" data-a="baby" data-v="${c.id}">${pg?(pg.p.due<=now()?'아기 맞이하기':`임신 중 · ${dur(pg.p.due-now())}`):'아기 갖기'}</button>`})():''}${sp&&c.owner===S.me?(()=>{const w=wedOfCat(c);const ph=w&&wedPhase(w);return`<button class="btn small" style="background:#ff9fb3" data-a="wedopen" data-v="${c.id}">${!w?'결혼식 준비':ph==='done'?'결혼식 앨범':ph==='live'?'결혼식 진행 중':'결혼식 준비'}</button>`})():''}</div></div></div>`}).join('')}</div>
   ${viewBadges()}
   ${viewCols()}
   ${viewStrayAlbum()}
