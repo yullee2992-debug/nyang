@@ -636,7 +636,7 @@ button,a,input,select,textarea,[data-a]{touch-action:manipulation}
 .rmfield{position:relative;flex:1;overflow:hidden}.rmbg{position:absolute;inset:0;width:100%;height:100%}
 .rmhp{position:absolute;left:8%;right:8%;top:3%;z-index:5;text-align:center;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 .rmboss{position:absolute;left:50%;top:44%;width:42%;max-width:240px;transform:translate(-50%,-50%);z-index:3}.rmboss svg{width:100%;display:block;animation:rbob 1.8s ease-in-out infinite}
-.rmboss.hit svg{animation:rhit .25s}.rmboss.warn svg{filter:drop-shadow(0 0 14px #ff3b30) saturate(1.7)}.rmboss.warn::after{content:'반격 준비!';position:absolute;left:50%;top:-14px;transform:translateX(-50%);background:#e2453c;color:#fff;font-weight:700;font-size:.8rem;padding:2px 10px;border-radius:10px;white-space:nowrap}.rmboss.dead svg{opacity:.35;transform:rotate(80deg) translateY(20px);transition:all .8s}
+.rmboss.hit svg{animation:rhit .25s}.rmboss.warn svg{filter:drop-shadow(0 0 14px #ff3b30) saturate(1.7)}.rmboss.warn::after{content:attr(data-warn);position:absolute;left:50%;top:-14px;transform:translateX(-50%);background:#e2453c;color:#fff;font-weight:700;font-size:.8rem;padding:2px 10px;border-radius:10px;white-space:nowrap}.rmboss.dead svg{opacity:.35;transform:rotate(80deg) translateY(20px);transition:all .8s}
 .rmboss .dmg{position:absolute;left:50%;top:6%;transform:translateX(-50%);font:800 1.4rem var(--display);color:#fff;-webkit-text-stroke:1px #e2453c;animation:rdmg .7s ease-out forwards;pointer-events:none;white-space:nowrap}.rmboss .dmg.crit{color:#ffd166;font-size:1.7rem}
 .rmsay{position:absolute;left:50%;top:-8%;transform:translateX(-50%);background:#fff;border-radius:12px;padding:3px 10px;font-size:.78rem;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.15)}
 .rmcat{position:absolute;width:24%;max-width:120px;transform:translate(-50%,-100%);z-index:4;text-align:center;transition:transform .2s}.rmcat svg{width:100%;display:block}.rmcat.atk{animation:ratk .35s}.rmcat.stun{opacity:.5;filter:grayscale(1)}.rmcat.me .rmname{background:#ff8fab;color:#fff}
@@ -646,6 +646,7 @@ button,a,input,select,textarea,[data-a]{touch-action:manipulation}
 .rmbot{background:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom));text-align:center;color:var(--ink)}.rmbot .raidbtn{margin-top:0}
 .raidbtn.dodge{background:#4dabf7}.rmcat.dodge{animation:rdodge .5s}@keyframes rdodge{0%{transform:translate(-50%,-100%)}35%{transform:translate(-110%,-100%) rotate(-12deg)}100%{transform:translate(-50%,-100%)}}
 .raidbtn.skill{background:linear-gradient(90deg,#9a5cd0,#e0559a);font-size:1rem;padding:11px}.raidbtn.skill.cool{background:#c9c2d6}.rmfield.flash::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,rgba(255,240,180,.85),rgba(255,255,255,0) 70%);animation:rflash .6s ease-out forwards;z-index:6;pointer-events:none}@keyframes rflash{0%{opacity:1}100%{opacity:0}}.rmboss .dmg.big{font-size:2rem;top:-4%}
+.rmshot{position:absolute;z-index:7;font-size:1.6rem;transform:translate(-50%,-50%);animation:rshot .55s ease-in forwards;pointer-events:none}@keyframes rshot{0%{opacity:1;translate:0 0}100%{opacity:.9;translate:var(--dx) var(--dy)}}.rmin{position:absolute;top:40%;z-index:7;font-size:1.5rem;animation:rin .85s ease-in forwards;pointer-events:none}@keyframes rin{0%{transform:translateY(0) scale(.6);opacity:1}100%{transform:translateY(42vh) scale(1.3);opacity:.2}}
 </style>
 </head>
 <body>
@@ -4007,20 +4008,21 @@ function attCur(u){const a=(u&&u.att)||{};return a.b===attBoardId()?(a.n||0):0}
 /* ================= weekday 16:00 village raid ================= */
 const RAID_H=16,RAID_MIN=120;
 const RAID_B={
- mouse:{n:'거대 쥐',v:'광장 치즈를 갉아먹고 있어요!',c:'#9aa3ad',say:['찍찍! 치즈는 내 거다!','찍... 냥이들 무섭다찍']},
- crow:{n:'까마귀 떼',v:'생선을 훔쳐 가려고 해요!',c:'#3b3346',say:['까악! 생선 내놔라!','까악까악! 반짝이는 것도!']},
- snow:{n:'눈사람 군단',v:'눈덩이를 마구 던지고 있어요!',c:'#dfeaf5',say:['눈덩이 발사!','우리는 녹지 않는다!']},
- water:{n:'물총 오리단',v:'물총을 쏘며 광장을 적시고 있어요!',c:'#ffd23f',say:['꽥! 물총 발사!','젖은 냥이 웃기다꽥']},
- fur:{n:'먼지 털뭉치 괴물',v:'광장을 굴러다니며 먼지를 뿌려요!',c:'#c8bba8',say:['데굴데굴~ 먼지 폭탄!','빗질은 싫어어!']},
- raccoon:{n:'도둑 너구리',v:'마을 간식 창고를 노리고 있어요!',c:'#8a7a6a',say:['간식 창고는 내 거다구리!','들켰다구리?!']},
- boss:{n:'팀장님',v:'갑자기 나타나 보고서를 요구해요!',c:'#5a6b80',say:['이거 오늘까지 되지?','잠깐 회의 좀 할까?','보고서 다시 써 와~','점심은 짜장면으로 통일!']},
+ mouse:{w:'🐾',wn:'냥냥펀치',ba:'꼬리 휘두르기',be:'〰️',n:'거대 쥐',v:'광장 치즈를 갉아먹고 있어요!',c:'#9aa3ad',say:['찍찍! 치즈는 내 거다!','찍... 냥이들 무섭다찍']},
+ crow:{w:'🐾',wn:'발톱 할퀴기',ba:'부리 쪼기',be:'🐦',n:'까마귀 떼',v:'생선을 훔쳐 가려고 해요!',c:'#3b3346',say:['까악! 생선 내놔라!','까악까악! 반짝이는 것도!']},
+ snow:{w:'🔥',wn:'불꽃 냥펀치',ba:'눈덩이 던지기',be:'❄️',n:'눈사람 군단',v:'눈덩이를 마구 던지고 있어요!',c:'#dfeaf5',say:['눈덩이 발사!','우리는 녹지 않는다!']},
+ water:{w:'🪣',wn:'물바가지 반격',ba:'물총 발사',be:'💦',n:'물총 오리단',v:'물총을 쏘며 광장을 적시고 있어요!',c:'#ffd23f',say:['꽥! 물총 발사!','젖은 냥이 웃기다꽥']},
+ fur:{w:'🧴',wn:'먼지 제거제 발사',ba:'먼지 바람',be:'💨',n:'먼지 털뭉치 괴물',v:'광장을 굴러다니며 먼지를 뿌려요!',c:'#c8bba8',say:['데굴데굴~ 먼지 폭탄!','빗질은 싫어어!']},
+ raccoon:{w:'🐾',wn:'냥냥펀치',ba:'도토리 던지기',be:'🌰',n:'도둑 너구리',v:'마을 간식 창고를 노리고 있어요!',c:'#8a7a6a',say:['간식 창고는 내 거다구리!','들켰다구리?!']},
+ boss:{w:'📝',wn:'연차 신청서 던지기',ba:'서류 폭탄',be:'📄',n:'팀장님',v:'갑자기 나타나 보고서를 요구해요!',c:'#5a6b80',say:['이거 오늘까지 되지?','잠깐 회의 좀 할까?','보고서 다시 써 와~','점심은 짜장면으로 통일!']},
 };
 function raidBossOf(D){const wd=new Date(D+'T00:00:00+09:00').getUTCDay();const r=seeded(strHash('raidboss'+D))();if(r<.2)return'boss';return({1:'mouse',2:'crow',3:isWinter()?'snow':'water',4:'fur',5:'raccoon'})[wd]||'mouse'}
+const RAID_OPEN=8,RAID_CLOSE=23;
 function raidNow(){const T=new Date(now()+9*HOUR),wd=T.getUTCDay(),m=T.getUTCHours()*60+T.getUTCMinutes()+T.getUTCSeconds()/60,D=kstDay();
   let test=null;try{test=localStorage.getItem('nyang-raidtest')}catch(e){}
-  if(!test&&(wd===0||wd===6))return null;const st=test?+test:RAID_H*60;
-  const ph=m>=st-10&&m<st?'pre':m>=st&&m<st+RAID_MIN?'live':m>=st+RAID_MIN&&m<st+RAID_MIN+20?'post':null;if(!ph)return null;
-  return{ph,D,boss:raidBossOf(D),left:Math.max(0,Math.round(((ph==='pre'?st:st+RAID_MIN)-m)*60))}}
+  if(!test&&(wd===0||wd===6))return null;const rs=test?+test:RAID_H*60,re=rs+60,op=test?rs-30:RAID_OPEN*60,cl=test?rs+120:RAID_CLOSE*60;
+  if(m<op||m>=cl)return null;const rush=m>=rs&&m<re,preRush=m>=rs-10&&m<rs;
+  return{ph:'live',D,boss:raidBossOf(D),left:Math.max(0,Math.round((cl-m)*60)),rush,preRush,rushLeft:Math.max(0,Math.round((rush?re-m:rs-m)*60))}}
 const raidL=()=>vLeaderKey()||'율';
 const raidData=D=>(((S.users[raidL()]||{}).raid||{})[D])||{};
 const raidHP=()=>{const act=new Set(vEntries().filter(([k,u])=>u&&u.seen&&now()-u.seen<7*DAY).map(([k])=>k));const cats=Object.values(S.cats).filter(c=>c&&act.has(c.owner)&&c.status!=='graduated').length;return Math.max(100,Math.min(600,35*cats))};
@@ -4052,18 +4054,19 @@ function openRaidMap(){const R=raidNow();if(!R||R.ph==='pre')return toast(R?'아
 function closeRaidMap(){raidMapOpen=false;const el=$('#raidmap');if(el)el.remove();render()}
 function raidPresence(){const R=raidNow();if(!raidMapOpen||!R||R.ph!=='live')return;if(now()-raidInT<8000)return;raidInT=now();Store.set(`users/${raidL()}/raid/${R.D}/in/${S.me}`,now())}
 function raidMapCats(R){const d=raidData(R.D),inn=d.in||{},h=d.h||{};const ks=new Set([S.me,...Object.keys(inn).filter(k=>now()-inn[k]<40000),...Object.keys(h)]);return[...ks].filter(k=>S.users[k]).slice(0,10)}
+function raidTimeTxt(R){const bf=raidBuff(R.D),b=[];if(R.rush)b.push(`<b style="color:#e2453c">🔥 러시 타임 2배</b> ${raidFmt(R.rushLeft)}`);else if(R.preRush)b.push(`러시 타임까지 ${raidFmt(R.rushLeft)}`);if((bf.cheer||0)>now())b.push(`📣 응원 ${Math.ceil((bf.cheer-now())/1000)}초`);if((bf.shield||0)>now())b.push('🛡️ 보호막');return(b.length?b.join(' · ')+' · ':'')+`밤 11시까지 ${raidFmt(R.left)}`}
 function raidMapHTML(){const R=raidNow();if(!R)return'';const B=RAID_B[R.boss],HP=raidHP(),tot=raidTotal(R.D)+raidPend,win=tot>=HP,ks=raidMapCats(R),d=raidData(R.D);
   const pos=ks.map((k,i)=>{const n=ks.length,a=Math.PI*(0.12+0.76*(n===1?.5:i/(n-1)));return{k,x:50-Math.cos(a)*38,y:90-Math.sin(a)*10+(i%2)*4}});
-  return`<div class="rmtop"><button class="btn small ghost" data-a="raidmapx">← 나가기</button><div style="flex:1;text-align:center"><b>${win?'습격을 막아냈어요!':B.n+' 습격'}</b><br><small class="num" id="rmtm">${R.ph==='live'?'남은 시간 '+raidFmt(R.left):'종료'}</small></div><span class="chip" id="rmcnt">참여 ${raidPeople(R.D).length}명</span></div>
+  return`<div class="rmtop"><button class="btn small ghost" data-a="raidmapx">← 나가기</button><div style="flex:1;text-align:center"><b>${win?'습격을 막아냈어요!':B.n+' 습격'}</b><br><small class="num" id="rmtm">${raidTimeTxt(R)}</small></div><span class="chip" id="rmcnt">참여 ${raidPeople(R.D).length}명</span></div>
   <div class="rmfield rm-${R.boss}" id="rmfield">${RAID_BG(R.boss)}<div class="rmfx">${Array.from({length:10},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i*.7)%5}s;animation-duration:${4+(i%3)}s">${RAID_FX[R.boss]||''}</i>`).join('')}</div>
     <div class="rmhp"><div class="bar" style="height:14px;background:rgba(255,255,255,.6)"><i id="rmbar" style="width:${Math.max(0,100-tot/HP*100)}%;background:#e2453c"></i></div><small class="num" id="rmnum">${Math.max(0,HP-tot)} / ${HP}</small></div>
-    <div class="rmboss ${win?'dead':''}" id="rmboss">${RAID_SVG(R.boss)}<div class="rmsay" id="rmsay">${esc(win?'으악! 졌다...':pick(B.say))}</div></div>
+    <div class="rmboss ${win?'dead':''}" id="rmboss" data-warn="${B.ba} 준비!">${RAID_SVG(R.boss)}<div class="rmsay" id="rmsay">${esc(win?'으악! 졌다...':pick(B.say))}</div></div>
     ${pos.map(p=>{const c=catOfUser(p.k);if(!c)return'';const sc=(d.h||{})[p.k]||0;return`<div class="rmcat ${p.k===S.me?'me':''}" data-k="${esc(p.k)}" style="left:${p.x}%;top:${p.y}%">${catSVG(live(c),{still:true,expr:'happy'})}<span class="rmname">${esc(ownerName(p.k))} <b class="num">${sc}</b></span></div>`}).join('')}
   </div>
-  <div class="rmbot">${R.ph==='live'&&!win?`<div class="row" style="gap:8px"><button class="btn raidbtn" style="flex:2" id="rmbtn" data-a="raidhit">냥냥펀치!</button><button class="btn raidbtn dodge" style="flex:1" id="rmdodge" data-a="raiddodge">피하기</button></div><button class="btn block raidbtn skill" id="rmskill" data-a="raidskill" style="margin-top:8px">${raidSkillName()}</button><small class="grow">보스가 빨갛게 '반격 준비!'하면 <b>피하기</b>! 성공하면 +3점, 못 피하면 기절해요</small><br>`:`<p style="margin:6px 0">${win?'다 같이 막아냈어요! 수고했다냥 🎉':'습격이 끝났어요'}</p>`}<small class="grow">이번 주 내 기여도 <b class="num" id="rmwk">${raidWeek().p+raidPend}</b>점 · 다음 보상 ${(RAID_TIERS.find(t=>raidWeek().p<t[0])||['완료'])[0]}점</small></div>`}
+  <div class="rmbot">${R.ph==='live'&&!win?`<div class="row" style="gap:8px"><button class="btn raidbtn" style="flex:2" id="rmbtn" data-a="raidhit">${B.w} ${B.wn}!</button><button class="btn raidbtn dodge" style="flex:1" id="rmdodge" data-a="raiddodge">피하기</button></div><button class="btn block raidbtn skill" id="rmskill" data-a="raidskill" style="margin-top:8px">${raidSkillName()}</button><small class="grow">내 냥이: <b>${ROLE_N[raidRole()][0]}</b> (${ROLE_N[raidRole()][1]}) · 보스가 빨갛게 '${B.ba} 준비!'하면 <b>피하기</b>!</small><br>`:`<p style="margin:6px 0">${win?'다 같이 막아냈어요! 수고했다냥 🎉':'습격이 끝났어요'}</p>`}<small class="grow">이번 주 내 기여도 <b class="num" id="rmwk">${raidWeek().p+raidPend}</b>점 · 다음 보상 ${(RAID_TIERS.find(t=>raidWeek().p<t[0])||['완료'])[0]}점</small></div>`}
 function raidMapTick(){if(!raidMapOpen)return;const el=$('#raidmap');if(!el){raidMapOpen=false;return}const R=raidNow();if(!R){closeRaidMap();return}raidPresence();
-  const HP=raidHP(),tot=raidTotal(R.D)+raidPend;const bar=$('#rmbar'),num=$('#rmnum'),tm=$('#rmtm'),boss=$('#rmboss');if(bar)bar.style.width=Math.max(0,100-tot/HP*100)+'%';if(num)num.textContent=`${Math.max(0,HP-tot)} / ${HP}`;if(tm)tm.textContent=R.ph==='live'?'남은 시간 '+raidFmt(R.left):'종료';
-  {const sec=Math.floor(now()/1000)%13,cy=raidCyc();if(R.ph==='live'&&sec===12&&!raidDodged[cy]&&!raidHitCyc[cy]&&now()-raidLastAct<15000&&raidTotal(R.D)<HP){raidHitCyc[cy]=1;raidStun=now()+2000;toast('반격에 맞았어요! 2초 기절',1600);const mc=el.querySelector('.rmcat.me');if(mc){mc.classList.add('stun');setTimeout(()=>mc.classList.remove('stun'),2000)}}}
+  const HP=raidHP(),tot=raidTotal(R.D)+raidPend;const bar=$('#rmbar'),num=$('#rmnum'),tm=$('#rmtm'),boss=$('#rmboss');if(bar)bar.style.width=Math.max(0,100-tot/HP*100)+'%';if(num)num.textContent=`${Math.max(0,HP-tot)} / ${HP}`;if(tm)tm.innerHTML=raidTimeTxt(R);
+  {const sec=Math.floor(now()/1000)%13,cy=raidCyc();if(R.ph==='live'&&sec===12&&!raidHitCyc[cy]&&now()-raidLastAct<15000&&raidTotal(R.D)<HP){raidHitCyc[cy]=1;raidIncoming(RAID_B[R.boss].be||'💥');const bf=raidBuff(R.D);if(raidDodged[cy]){}else if((bf.shield||0)>now()){toast(`🛡️ ${ownerName(bf.shieldBy)}님의 보호막이 ${RAID_B[R.boss].ba}을(를) 막아줬어요!`,1800)}else{raidStun=now()+2000;toast(`${RAID_B[R.boss].ba}에 맞았어요! 2초 기절`,1600);const mc=el.querySelector('.rmcat.me');if(mc){mc.classList.add('stun');setTimeout(()=>mc.classList.remove('stun'),2000)}}}}
   if(boss){boss.classList.toggle('warn',R.ph==='live'&&raidCounter());if(Math.random()<.01){const sy=$('#rmsay');if(sy)sy.textContent=pick(RAID_B[R.boss].say)}}
   const sk=$('#rmskill');if(sk){const tx=raidSkillName();if(sk.textContent!==tx)sk.textContent=tx;sk.classList.toggle('cool',now()<raidSkillCd)}
   const wk=$('#rmwk');if(wk)wk.textContent=raidWeek().p+raidPend;const cn=$('#rmcnt');if(cn)cn.textContent=`참여 ${Math.max(raidPeople(R.D).length,raidPend?1:0)}명`;
@@ -4071,12 +4074,21 @@ function raidMapTick(){if(!raidMapOpen)return;const el=$('#raidmap');if(!el){rai
   const h=raidData(R.D).h||{};for(const k of ks){if(k===S.me)continue;if(raidMapPrev[k]!=null&&h[k]>raidMapPrev[k]){const c=el.querySelector(`.rmcat[data-k="${CSS.escape(k)}"]`);if(c){c.classList.remove('atk');void c.offsetWidth;c.classList.add('atk');const nm=c.querySelector('.rmname b');if(nm)nm.textContent=h[k]}if(boss){boss.classList.remove('hit');void boss.offsetWidth;boss.classList.add('hit')}}raidMapPrev[k]=h[k]||0}}
 setInterval(raidMapTick,500);
 let raidSkillCd=0;
-const raidSkillPow=()=>{const c=activeCat();if(!c)return 8;return 8+Math.floor((c.lv||1)/5)+tricksOf(c).length*2+Math.floor((c.strong||0)/40)};
-function raidSkillName(){const c=activeCat();const T=c?tricksOf(c):[];const nm=T.length?T[T.length-1][1]:'냥냥';const left=Math.ceil((raidSkillCd-now())/1000);return left>0?`필살기 충전 중 ${left}초`:`✨ 필살기: ${nm} 어택 (-${raidSkillPow()})`}
-function raidSkill(){const R=raidNow();if(!R||R.ph!=='live'||raidTotal(R.D)>=raidHP())return;const t=now();if(t<raidStun)return toast('기절했어요! 잠깐만요');if(t<raidSkillCd)return toast(`필살기 충전 중이에요 (${Math.ceil((raidSkillCd-t)/1000)}초)`);raidSkillCd=t+45000;raidLastAct=t;
-  const pw=raidSkillPow();raidPend+=pw;const boss=$('#rmboss'),f=$('#rmfield'),mc=document.querySelector('.rmcat.me');if(f){f.classList.remove('flash');void f.offsetWidth;f.classList.add('flash')}if(mc){mc.classList.remove('atk');void mc.offsetWidth;mc.classList.add('atk')}
-  if(boss){boss.classList.remove('hit');void boss.offsetWidth;boss.classList.add('hit');boss.insertAdjacentHTML('beforeend',`<span class="dmg crit big">필살기! -${pw}</span>`);setTimeout(()=>{const d=boss.querySelector('.dmg.big');if(d)d.remove()},900)}
+const ROLE_OF={playful:'atk',grumpy:'atk',glutton:'atk',cuddly:'cheer',chatty:'cheer',smart:'cheer',scaredy:'def',aloof:'def',lazy:'def',sleepy:'def'};
+const ROLE_N={atk:['공격형','필살기 데미지가 커요'],cheer:['응원형','응원하면 30초간 모두 공격력 1.5배'],def:['방어형','보호막으로 다음 반격을 모두 막아요']};
+const raidRole=()=>{const c=activeCat();return ROLE_OF[c?ptypeOf(c):'aloof']||'def'};
+const raidBuff=D=>raidData(D).buff||{};
+const raidMul=R=>(R.rush?2:1)*((raidBuff(R.D).cheer||0)>now()?1.5:1);
+const raidSkillPow=()=>{const c=activeCat();if(!c)return 8;return Math.round((8+Math.floor((c.lv||1)/5)+tricksOf(c).length*2+Math.floor((c.strong||0)/40))*(raidRole()==='atk'?1.6:1))};
+function raidSkillName(){const c=activeCat();const T=c?tricksOf(c):[];const nm=T.length?T[T.length-1][1]:'냥냥';const left=Math.ceil((raidSkillCd-now())/1000);if(left>0)return`스킬 충전 중 ${left}초`;const r=raidRole();return r==='cheer'?'📣 응원하기 (30초간 모두 공격력 1.5배)':r==='def'?'🛡️ 보호막 (다음 반격을 모두 막아요)':`✨ 필살기: ${nm} 어택 (-${raidSkillPow()})`}
+function raidSkill(){const R=raidNow();if(!R||raidTotal(R.D)>=raidHP())return;const t=now();if(t<raidStun)return toast('기절했어요! 잠깐만요');if(t<raidSkillCd)return toast(`스킬 충전 중이에요 (${Math.ceil((raidSkillCd-t)/1000)}초)`);raidSkillCd=t+45000;raidLastAct=t;const r=raidRole(),f=$('#rmfield'),mc=document.querySelector('.rmcat.me'),boss=$('#rmboss');
+  if(f){f.classList.remove('flash');void f.offsetWidth;f.classList.add('flash')}if(mc){mc.classList.remove('atk');void mc.offsetWidth;mc.classList.add('atk')}
+  if(r==='cheer'){Store.set(`users/${raidL()}/raid/${R.D}/buff/cheer`,t+30000);Store.set(`users/${raidL()}/raid/${R.D}/buff/cheerBy`,S.me);raidPend+=5;toast('📣 응원! 30초 동안 모두 공격력 1.5배 (+5점)',2500);log(`📣 ${ownerName(S.me)}님이 습격 전투에서 응원했어요! 30초간 모두 공격력 업`)}
+  else if(r==='def'){Store.set(`users/${raidL()}/raid/${R.D}/buff/shield`,t+15000);Store.set(`users/${raidL()}/raid/${R.D}/buff/shieldBy`,S.me);raidPend+=5;toast('🛡️ 보호막! 다음 반격을 모두 막아요 (+5점)',2500)}
+  else{const pw=Math.round(raidSkillPow()*raidMul(R));raidPend+=pw;if(boss){boss.classList.remove('hit');void boss.offsetWidth;boss.classList.add('hit');boss.insertAdjacentHTML('beforeend',`<span class="dmg crit big">필살기! -${pw}</span>`);setTimeout(()=>{const d=boss.querySelector('.dmg.big');if(d)d.remove()},900)}}
   if(!raidFlushT)raidFlushT=setTimeout(raidFlush,1200)}
+function raidShoot(e){const f=$('#rmfield'),mc=document.querySelector('.rmcat.me');if(!f||!mc)return;const fr=f.getBoundingClientRect(),cr=mc.getBoundingClientRect();const x=(cr.left+cr.width/2-fr.left)/fr.width*100,y=(cr.top-fr.top)/fr.height*100;const p=document.createElement('span');p.className='rmshot';p.textContent=e;p.style.left=x+'%';p.style.top=y+'%';p.style.setProperty('--dx',((50-x)/100*fr.width)+'px');p.style.setProperty('--dy',((42-y)/100*fr.height)+'px');f.appendChild(p);setTimeout(()=>p.remove(),600)}
+function raidIncoming(e){const f=$('#rmfield');if(!f)return;for(let i=0;i<5;i++){const p=document.createElement('span');p.className='rmin';p.textContent=e;p.style.left=(20+i*15)+'%';p.style.animationDelay=(i*.06)+'s';f.appendChild(p);setTimeout(()=>p.remove(),900)}}
 let raidPend=0,raidCd=0,raidStun=0,raidFlushT=0,raidDodged={},raidDodgeCd=0,raidLastAct=0,raidHitCyc={};
 const raidCyc=()=>Math.floor(now()/13000);
 function raidDodge(){const R=raidNow();if(!R||R.ph!=='live'||raidTotal(R.D)>=raidHP())return;const t=now();if(t<raidStun)return toast('기절했어요! 잠깐만요');if(t<raidDodgeCd)return;raidDodgeCd=t+1500;raidLastAct=t;
@@ -4085,7 +4097,7 @@ function raidDodge(){const R=raidNow();if(!R||R.ph!=='live'||raidTotal(R.D)>=rai
 const raidFmt=t=>{const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s_=t%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(s_).padStart(2,'0')}`:`${m}:${String(s_).padStart(2,'0')}`};
 const raidPeople=D=>Object.entries(raidData(D).h||{}).filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1]);
 function raidBannerHTML(){const R=raidNow();if(!R||R.ph==='post'&&!raidTotal(R.D))return'';const B=RAID_B[R.boss];if(R.ph==='post'){const ok=raidTotal(R.D)>=raidHP();return`<div class="raidban ${ok?'ok':''}" data-a="go" data-v="plaza">${ok?'🎉':'💤'} 오늘의 마을 습격(${B.n}) ${ok?'막아냈어요!':'은 끝났어요'}</div>`}
-  return`<div class="raidban ${R.ph}" data-a="${R.ph==='live'?'raidmap':'go'}" data-v="plaza">${R.ph==='pre'?`⏰ ${Math.ceil(R.left/60)}분 뒤 오후 4시, <b>${B.n}</b> 습격! (6시까지) 광장으로 모여요`:`🔥 지금 <b>${B.n}</b> 습격 중! 참여 ${raidPeople(R.D).length}명 · 남은 시간 <span class="num" id="raidbt">${raidFmt(R.left)}</span>`}</div>`}
+  return`<div class="raidban ${R.ph}" data-a="${R.ph==='live'?'raidmap':'go'}" data-v="plaza">${R.ph==='pre'?`⏰ ${Math.ceil(R.left/60)}분 뒤 오후 4시, <b>${B.n}</b> 습격! (6시까지) 광장으로 모여요`:(R.rush?`🔥 <b>러시 타임!</b> 지금 ${B.n}에게 데미지 2배 · 참여 ${raidPeople(R.D).length}명`:R.preRush?`⏰ ${Math.ceil(R.rushLeft/60)}분 뒤 러시 타임(데미지 2배)! ${B.n} 습격 중`:`⚔️ <b>${B.n}</b> 습격 중! 참여 ${raidPeople(R.D).length}명 · 오후 4시 러시 타임 2배`)}</div>`}
 function raidPanelHTML(){const R=raidNow();if(!R)return'';const B=RAID_B[R.boss],HP=raidHP(),tot=raidTotal(R.D),win=tot>=HP,wk=raidWeek();
   const ppl=raidPeople(R.D),top=ppl.slice(0,8);
   if(R.ph==='pre')return`<div class="raidp pre"><div class="rpimg">${RAID_SVG(R.boss)}</div><div><b>오후 4시 마을 습격 예고</b><p class="grow" style="margin:2px 0">오늘은 <b>${B.n}</b>! ${B.v}<br><span class="num">${Math.floor(R.left/60)}분 ${R.left%60}초</span> 뒤 시작해요.</p></div></div>`;
@@ -4096,7 +4108,7 @@ function raidPanelHTML(){const R=raidNow();if(!R)return'';const B=RAID_B[R.boss]
     <small class="grow">이번 주 내 기여도 <b class="num" id="raidwk">${wk.p}</b>점 · 다음 보상 ${(RAID_TIERS.find(t=>wk.p<t[0])||['완료'])[0]}점</small></div>`}
 async function raidHit(){const R=raidNow();if(!R||R.ph!=='live')return;if(raidTotal(R.D)>=raidHP())return;const t=now();if(t<raidStun)return toast('기절했어요! 잠깐만요');if(t<raidCd)return;raidCd=t+900;raidLastAct=t;
   const img=$('#rmboss')||$('#raidimg');if(raidCounter()){raidStun=t+2500;toast('반격 당했어요! 2초 기절',1800);if(img){img.classList.add('counter')}const mc=document.querySelector('.rmcat.me');if(mc){mc.classList.add('stun');setTimeout(()=>mc.classList.remove('stun'),2500)}return}
-  const c=activeCat(),crit=Math.random()<.1+((c&&c.strong)||0)/1500,pt=crit?2:1;raidPend+=pt;
+  const c=activeCat(),crit=Math.random()<.1+((c&&c.strong)||0)/1500+(raidRole()==='atk'?.15:0),pt=Math.round((crit?2:1)*raidMul(R));raidPend+=pt;raidShoot(RAID_B[R.boss].w||'🐾');
   if(img){img.classList.remove('hit');void img.offsetWidth;img.classList.add('hit');img.insertAdjacentHTML('beforeend',`<span class="dmg ${crit?'crit':''}">${crit?'크리티컬! ':''}-${pt}</span>`);setTimeout(()=>{const d=img.querySelector('.dmg');if(d)d.remove()},700)}
   const mc=document.querySelector('.rmcat.me');if(mc){mc.classList.remove('atk');void mc.offsetWidth;mc.classList.add('atk');const nb=mc.querySelector('.rmname b');if(nb)nb.textContent=(((raidData(R.D).h||{})[S.me])||0)+raidPend}
   const b=$('#raidbtn')||$('#rmbtn');if(b){b.disabled=true;setTimeout(()=>{b.disabled=false},900)}
@@ -4118,8 +4130,8 @@ function raidTick(){const R=raidNow();
   // desktop/pet & notification
   if(R){const D=R.D,k1='nyang-raid-pre-'+D,k2='nyang-raid-live-'+D;let f1,f2;try{f1=localStorage.getItem(k1);f2=localStorage.getItem(k2)}catch(e){}const B=RAID_B[R.boss];
     const say=t=>{const m=activeCat();if(PET&&m)deskSay(m.id,t,9000);else if(!PET&&S.screen==='app')toast(t,5000);try{if(document.hidden||PET){const n=new Notification('냥이마을',{body:t,icon:'icons/icon-192.png'});n.onclick=()=>{try{DK&&DK.openMain()}catch(e){}}}}catch(e){}};
-    if(R.ph==='pre'&&!f1){try{localStorage.setItem(k1,1)}catch(e){}say(`10분 뒤에 ${B.n} 습격이다냥! 오후 4시에 광장으로 모이자옹!`)}
-    if(R.ph==='live'&&!f2&&R.left>60){try{localStorage.setItem(k2,1)}catch(e){}say(`${B.n} 습격 시작! 다 같이 막자냥! 광장으로!`)}}}
+    if(R.preRush&&!f1){try{localStorage.setItem(k1,1)}catch(e){}say(`10분 뒤에 러시 타임이다냥! ${B.n}에게 데미지 2배! 광장으로 모이자옹!`)}
+    if(R.rush&&!f2&&R.rushLeft>120){try{localStorage.setItem(k2,1)}catch(e){}say(`러시 타임 시작! ${B.n}에게 데미지 2배다냥! 다 같이 가자옹!`)}}}
 setInterval(raidTick,500);
 function weekKey(t){const d=new Date((t||now())+9*HOUR);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10)}
 function dailyIds(D){const r=seeded(strHash('nyang-q-'+D+'-'+S.me));const out=[];while(out.length<3){const k=DQ[Math.floor(r()*DQ.length)][0];if(!out.includes(k))out.push(k)}return out}
