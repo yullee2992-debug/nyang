@@ -618,6 +618,7 @@ button,a,input,select,textarea,[data-a]{touch-action:manipulation}
 .cmsg.right{align-self:flex-end;flex-direction:row-reverse;text-align:right}.cmsg.right p{background:var(--pink);color:#fff;border-color:var(--pink)}
 .cav{width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:#fff;overflow:hidden;border:1px solid var(--line)}.cav svg{width:100%;height:100%}.cav.who{display:flex;align-items:center;justify-content:center;background:var(--teal-l);font-weight:700;color:var(--ink)}
 .mbug.rustle svg{animation:rustle .5s ease-in-out infinite;transform-origin:50% 100%}@keyframes rustle{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+.rare-ex{position:absolute;transform:translate(-50%,-190%);z-index:4;font:900 2rem/1 var(--display);color:#ffc93c;-webkit-text-stroke:2px #b8861c;text-shadow:0 0 10px rgba(255,214,90,.9);animation:rarebob .6s ease-in-out infinite;pointer-events:none}@keyframes rarebob{0%,100%{transform:translate(-50%,-190%) scale(1)}50%{transform:translate(-50%,-215%) scale(1.15)}}
 </style>
 </head>
 <body>
@@ -983,7 +984,7 @@ function tick(c,t){
     let md=sl?.5:3;if(s.hunger<20)md+=3;if(s.clean<20)md+=2;
     {const wx=wxOf(kstDay(x)),E=c.eq||{};if(!sl){if(wx==='rain'&&E.body!=='raincoat')md+=1.5;else if(wx==='snow'&&!['beanie','santa'].includes(E.hat)&&E.neck!=='scarf')md+=1;else if(wx==='sun')md=Math.max(0,md-.5)}if(wx==='wind')s.clean=clamp(s.clean-1.5*h)}
     s.mood=clamp(s.mood-md*h);
-    {const pp=c.preg&&c.preg.due?clamp((x-c.preg.at)/(c.preg.due-c.preg.at),0,1)/100:0;s.energy=clamp(s.energy+(sl?3000:-65*(1+pp*100*.8+(c.preg?.4:0)))*h)}
+    {const pp=c.preg&&c.preg.due?clamp((x-c.preg.at)/(c.preg.due-c.preg.at),0,1)/100:0;s.energy=clamp(s.energy+(sl?3000:-48*(1+pp*100*.8+(c.preg?.4:0)))*h)}
     {const Dx=kstDay(x);if(c.sickDay!==Dx){c.sickDay=Dx;const rr=seeded(strHash('sick-'+c.id+Dx));if(rr()<.08&&!c.sick)c.sickPlan=Date.parse(Dx+'T00:00:00+09:00')+(8+rr()*12)*HOUR}}
     if(c.sickPlan&&x>=c.sickPlan){if(!c.sick)c.sick={k:'cold',at:x};c.sickPlan=null}
     if(s.clean<15)c.dirtH=(c.dirtH||0)+h;else if(c.dirtH)c.dirtH=Math.max(0,c.dirtH-h);
@@ -3239,7 +3240,7 @@ const BUGDEX=[
  {k:'moonmoth',n:'달나방',r:4,sz:[90,120],c:200,a:{sh:'moth',c:'#bfe8d0',tail:1},cond:{t:'night',w:'sun'},d:'맑은 밤 달빛 아래 긴 꼬리를 휘날려요.'},
  {k:'snowbf',n:'눈꽃 나비',r:4,sz:[40,60],c:220,a:{sh:'bfly',c:'#e6f4ff',c2:'#9fd0f0',snow:1},cond:{w:'rain',m:[12,1,2]},d:'눈 오는 날에만 나타나는 하얀 나비.'},
  {k:'rainbowbeetle',n:'무지개 딱정벌레',r:4,sz:[30,50],c:200,a:{sh:'beetle',c:'#8f7fe0',rb:1},cond:{w:'rain'},d:'비 그친 뒤 등껍질에 무지개가 떠요.'}];
-const BUG_ODD=[{k:'leafbug',n:'그냥 나뭇잎',w:.12,sz:[30,60],c:1,junk:1,a:{sh:'leaf'},d:'벌레인 줄 알았는데 나뭇잎이었어요.'},{k:'wasp',n:'말벌',w:.06,sz:[25,40],shark:1,a:{sh:'wasp'},d:'잡으려다 쏘이면 아파요! 조심.'}];
+const BUG_ODD=[{k:'leafbug',n:'그냥 나뭇잎',w:.12,sz:[30,60],c:1,junk:1,a:{sh:'leaf'},d:'벌레인 줄 알았는데 나뭇잎이었어요.'},{k:'wasp',n:'말벌',w:.065,sz:[25,40],shark:1,a:{sh:'wasp'},d:'잡으려다 쏘이면 아파요! 조심.'}];
 const BUGS=[...BUGDEX,...BUG_ODD];const BMAP=Object.fromEntries(BUGS.map(x=>[x.k,x]));
 function bugRoll(){const r=Math.random();let a=0;for(const o of BUG_ODD){a+=o.w;if(r<a)return o}
   const el=BUGDEX.filter(x=>condOk(x));const tw=el.reduce((s,x)=>s+RAR[x.r].w,0);let q=Math.random()*tw;for(const x of el){q-=RAR[x.r].w;if(q<=0)return x}return el[0]}
@@ -3389,7 +3390,7 @@ function bugGame(){
   <button class="btn block" style="background:#5fae6a" id="bbtn">시작</button><button class="btn block" style="background:#3f9a5a;font-size:1.15rem;padding:14px" id="bswing" hidden>🥅 휘두르기!</button><div class="list" id="bcatch" style="margin-top:10px"></div>`);
   const md=$('#mdw'),bg=$('#mbug');let cur=null,timer=0,raf=0,caught=0,busy=false,alive=true;
   const msg=t=>{const m=$('#bmsg');if(m)m.textContent=t};
-  const stop=()=>{clearTimeout(timer);cancelAnimationFrame(raf)};
+  const stop=()=>{clearTimeout(timer);cancelAnimationFrame(raf);const re=document.querySelector('#mdw .rare-ex');if(re)re.remove()};
   const spawn=async()=>{if(!$('#mdw'))return stop();if(!(await useItem('honey'))){msg('꿀이 다 떨어졌어요. 채집 탭에서 꿀을 사 주세요');const b=$('#bbtn');b.hidden=false;b.textContent='닫기';b.onclick=closeSheet;return}const hb=$('#bhoney');if(hb)hb.textContent='꿀 '+(((me().inv||{}).honey)||0)+'개';busy=false;const x=bugRoll();const life=x.shark?2500:x.junk?2000:[0,2100,1700,1350,1050][x.r];
     const T=x.shark?2300:x.junk?2300:[0,1900,1600,1300,1050][x.r],zw=x.shark?.3:x.junk?.32:[0,.26,.2,.15,.11][x.r],zc=.4+Math.random()*.08;
     cur={x,t0:now(),T,zw,zc,px:28+Math.random()*44,py:50+Math.random()*8};
@@ -3397,7 +3398,8 @@ function bugGame(){
     let rg=$('#bring');if(!rg){md.insertAdjacentHTML('beforeend','<svg class="bring" id="bring" viewBox="-50 -50 100 100"><circle class="z" r="20" fill="none" stroke="#3fbf6a" stroke-opacity=".55"/><circle class="r" r="46" fill="none" stroke="#fff" stroke-width="3.2"/></svg>');rg=$('#bring')}
     rg.style.left=cur.px+'%';rg.style.top=cur.py+'%';rg.style.display='block';const zc_=rg.querySelector('.z'),rc=rg.querySelector('.r');zc_.setAttribute('r',46*zc);zc_.setAttribute('stroke-width',46*zw);
     const sb=$('#bswing');if(sb){sb.hidden=false;sb.disabled=false}
-    msg('풀숲이 바스락! 초록 칸에서 휘둘러요');
+    {const old=md.querySelector('.rare-ex');if(old)old.remove();if(!x.junk&&!x.shark&&x.r>=3)md.insertAdjacentHTML('beforeend',`<div class="rare-ex" style="left:${cur.px}%;top:${cur.py}%">!</div>`)}
+    msg(x.r>=3&&!x.shark&&!x.junk?'반짝! 금색 느낌표, 희귀한 곤충이에요!':'풀숲이 바스락! 초록 칸에서 휘둘러요');
     const step=()=>{if(!cur||!$('#mdw'))return;const f=1-(now()-cur.t0)/cur.T;rc.setAttribute('r',Math.max(0,46*f));const inZ=Math.abs(f-cur.zc)<=cur.zw/2;rc.setAttribute('stroke',inZ?'#ffe066':'#fff');
       if(f<=0){if(cur.x.shark){stop();bg.className='mbug out';cur=null;rg.style.display='none';if(sb)sb.hidden=true;msg('휴~ 말벌이 그냥 지나갔어요');after();return}rg.style.display='none';if(sb)sb.hidden=true;flee('놓쳤어요... 날아가 버렸어요');return}raf=requestAnimationFrame(step)};step()};
   const left=()=>bugLeft();
@@ -3418,7 +3420,7 @@ function bugGame(){
     msg(x.junk?`${x.n}... 꽝이에요`:`${x.n} ${sz}mm!${newDex?' 도감 등록!':rec?' 새 기록!':''}`);
     $('#bcatch').insertAdjacentHTML('afterbegin',`<div class="item"><div class="thumb" style="width:40px;height:40px;flex-basis:40px">${bugPic(x.k)}</div><div class="tx"><b>${x.n}${x.junk?'':' '+sz+'mm'}${x.r?' '+rarChip(x.r):''}${newDex&&!x.junk?' <span class="chip pink">도감 등록!</span>':''}${vFirst&&!x.junk?' <span class="chip gold">마을 최초!</span>':''}</b><span>${x.c?x.c+'코인':'꽝'}</span></div></div>`);
     after()});
-  const swing=async()=>{if(!cur||busy)return;const f=1-(now()-cur.t0)/cur.T,ok=Math.abs(f-cur.zc)<=cur.zw/2||cur.x.shark;const rg=$('#bring');if(rg)rg.style.display='none';const sb=$('#bswing');if(sb)sb.hidden=true;
+  const swing=async()=>{if(!cur||busy)return;const f=1-(now()-cur.t0)/cur.T,ok=Math.abs(f-cur.zc)<=cur.zw/2;const rg=$('#bring');if(rg)rg.style.display='none';const sb=$('#bswing');if(sb)sb.hidden=true;
     if(ok){bg.dispatchEvent(new Event('click'));return}
     busy=true;md.insertAdjacentHTML('beforeend',`<div class="mnet miss" style="left:${bg.style.left};top:${bg.style.top}">💨</div>`);setTimeout(()=>{const n=md.querySelector('.mnet');if(n)n.remove()},500);flee(f>cur.zc?'너무 빨랐어요! 곤충이 날아갔어요':'너무 늦었어요! 곤충이 날아갔어요')};
   md.addEventListener('click',swing);$('#bswing').onclick=e=>{e.stopPropagation();swing()};
