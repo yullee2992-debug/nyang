@@ -2392,6 +2392,7 @@ function talkReplyBase(v,text){
   let pool;
   if(it==='weather'){const w=wxOf(kstDay());pool=TALK_BASE.weather[w]||TALK_BASE.weather.def}
   else pool=P[it]||TALK_BASE[it]||P.etc;
+  if(it==='etc'){const kw=chatKey(text);if(kw&&Math.random()<.65)pool=[`'${kw}' 얘기냥? 더 자세히 말해줘옹`,`${kw}? 그게 뭐냥, 맛있는 거냥?`,`오~ ${kw}! 그래서 어떻게 됐냥?`,`${kw}... 처음 듣는다냥. 알려줘옹`]}
   if(m<20&&!['food','sorry','touch'].includes(it)&&Math.random()<.6)pool=['흥! 지금 삐졌다냥. 달래 줘','말 시키지 마옹... 기분 별로야','(등 돌리고 앉음)'];
   else if(bl===0&&!isOwn&&Math.random()<.35&&['greet','etc','love','touch'].includes(it))pool=['...누구세요냥?','낯선 냄새다옹... (킁킁)','아직 우리 그렇게 친한 사이 아니다냥'];
   const recent=chatMsgs(v.id,S.me).filter(x=>x.t==='c').slice(-4).map(x=>x.text);
@@ -2429,7 +2430,15 @@ const DREAMS=['어젯밤 꿈에 츄르 바다에서 헤엄쳤다냥','꿈에서 
 const FORTUNE=['대길! 오늘은 간식이 두 배로 들어올 운세다냥','중길. 낮잠 자면 좋은 꿈을 꾼다옹','소길. 오른쪽 길로 가면 생선 냄새가 난다냥','조심! 물 근처에 가면 젖을 운세다옹','대박! 오늘 낚시하면 희귀한 거 잡힌다냥 (아마도)','평범. 근데 {U} 옆에 있으면 대길로 바뀐다옹'];
 const CHAT_ACTS={cuddly:['(부비부비)','(골골골)','(꼬리로 감싸며)'],lazy:['(누운 채로)','(하품하며)','(한쪽 눈만 뜨고)'],grumpy:['(귀를 뒤로 젖히며)','(꼬리 탁탁)','(흘끗 보며)'],scaredy:['(소파 밑에서)','(귀를 납작하게)','(살금살금 다가오며)'],glutton:['(입맛 다시며)','(킁킁 냄새 맡으며)','(배를 두드리며)'],playful:['(폴짝 뛰며)','(꼬리 붕붕)','(장난감 물고 와서)'],smart:['(안경 고쳐 쓰는 시늉)','(고개를 갸웃하며)','(앞발로 턱 괴고)'],chatty:['(신나서 냥냥대며)','(말이 빨라지며)','(눈을 반짝이며)'],sleepy:['(꾸벅꾸벅)','(눈 비비며)','(이불 속에서)'],aloof:['(딴 데 보며)','(꼬리만 살짝)','(그루밍하는 척하며)']};
 function hasBatchim(w){const c=w.charCodeAt(w.length-1)-0xac00;return c>=0&&c<11172&&c%28!==0}
+const NEWS_T=[['birthday',/생일|생신/,['{X} 생일?! 진짜냥? 축하해 줘야겠다옹! 케이크 사러 가자','{X} 생일이구나냥! 나도 생일 노래 불러줄래 🎵 생일 축하합니다냥~','오 처음 듣는다냥! {X}한테 꼭 축하한다고 전해줘옹']],['wed',/결혼|청혼|프러포즈|사귄|연애|커플/,['{X}? 꺄아 진짜냥?! 부럽다옹','{X} 연애 소식이냥? 비밀 지킬게... 아마도 ㅋㅋ']],['baby',/아기|출산|임신|새끼/,['{X}한테 아기가?! 너무 귀엽겠다냥','우와 축하할 일이다옹! 아기 냥이 보고 싶다냥']],['sick3',/아프|입원|다쳤|감기/,['{X} 아프대? 걱정된다냥... 빨리 나으라고 전해줘','에구... {X} 얼른 나았으면 좋겠다옹']],['trip',/여행|놀러\s*갔|휴가/,['{X} 여행 갔냥? 생선 기념품 사 왔으면 좋겠다옹','부럽다냥! 나도 데려가지']],['pass',/합격|승진|붙었|성공/,['{X} 대단하다냥! 축하 파티 하자옹','와아 {X} 최고다냥! 꾹꾹이로 축하해 줄게']]];
+function chatSubj(t){const e=Object.entries(S.users).filter(([k,u])=>u&&u.name&&u.name.length>=1&&t.includes(u.name)).map(([k,u])=>u.name);const c=Object.values(S.cats).filter(c=>c&&c.name&&c.name.length>=2&&t.includes(c.name)).map(c=>c.name);const L=[...c,...e].sort((a,b)=>b.length-a.length);return L[0]||null}
+function chatKey(t){const w=t.replace(/[^가-힣a-zA-Z0-9 ]/g,' ').split(/\s+/).map(x=>x.replace(/(이라던데|이라는데|이래요|이래|이라고|이야|했어|했대|한대|해요|있어|없어|이에요|예요|에서|한테|에게|이랑|랑|은|는|이|가|을|를|도|에|야|요|엉|어|냥|지|네|래)$/,'')).filter(x=>x.length>=2&&!/^(오늘|그냥|진짜|너무|그거|이거|저거|우리|나는|너는|근데|그래서|아니)$/.test(x));return w.sort((a,b)=>b.length-a.length)[0]||null}
 function chatFun(v,t,H,lastCat){const U=v.owner===S.me?'집사':(ownerName(S.me)||'친구');const f=x=>x.replace(/\{U\}/g,U);
+  if(/안\s*되|안되노|뭔\s*소리|못\s*알아|동문서답|엉뚱|대화가|말이\s*안\s*통|ㅡㅡ|;;|이해\s*못/.test(t))return pick(['미안하다냥... 고양이라 사람 말이 좀 어렵다옹. 짧고 쉽게 말해줘냥!','(귀를 축 늘어뜨리며) 잘 못 알아들었다냥... 다시 한 번만 말해줘옹','흐엥 내가 엉뚱한 소리 했냥? 고양이 뇌는 츄르로 가득 차 있다옹 ㅠ']);
+  if(lastCat&&lastCat.news&&now()-lastCat.at<20*MIN&&!chatSubj(t)&&NEWS_T.find(([k,re])=>k===lastCat.news&&re.test(t))){const X=lastCat.subj||'그 친구';return pick([`응응 알겠다냥! ${X} 생일 진짜 축하해야겠다옹`.replace(' 생일',lastCat.news==='birthday'?' 생일':''),`그렇구나냥! ${X} 소식 알려줘서 고맙다옹`,`헉 진짜구나! ${X}한테 나도 인사하러 갈래냥`])}
+  if(/끝났|마쳤|해냈|끝냈|완료/.test(t))return pick(['우와 고생했다냥! 축하 꾹꾹이 받아라옹','끝났구나냥! 오늘은 푹 쉬어도 된다옹','대단하다냥! 상으로 내 츄르 반 줄게']);
+  {const nt=NEWS_T.find(([k,re])=>re.test(t));if(nt){let X=chatSubj(t)||(/집사|주인/.test(t)?'집사':'그 친구');if(X!=='집사'&&X!=='그 친구'&&new RegExp(X+'\\s*(네\\s*)?(주인|집사)').test(t))X=X+'네 집사';TALK_META.news=nt[0];TALK_META.subj=X;return pick(nt[2]).replace(/\{X\}/g,X)}}
+  if(lastCat&&lastCat.news&&now()-lastCat.at<20*MIN&&/아니|진짜|정말|맞아|그렇대|래$|대$/.test(t)){const X=lastCat.subj||'그 친구';return pick([`진짜구나냥! ${X}한테 축하 인사 하러 가야겠다옹`,`헉 그렇구나냥! ${X} 소식은 ${U}가 제일 빠르다옹`,`알려줘서 고맙다냥! 나도 ${X} 집에 놀러 가 볼래`])}
   // RPS
   const rps=/^(가위|바위|보)[!.~ ]*$/.exec(t);if(rps){const me_=rps[1],c=pick(['가위','바위','보']);const win={가위:'보',바위:'가위',보:'바위'};const r=me_===c?'비겼다냥! 한 판 더?':win[me_]===c?'으앙 졌다냥... 한 번 더 해!':'내가 이겼다옹! 냥냥펀치는 바위다냥 ㅋㅋ';return`${c}! ${r}`}
   if(/가위\s*바위\s*보|가바보/.test(t))return'좋아! 가위, 바위, 보 중에 하나 말해냥!';
