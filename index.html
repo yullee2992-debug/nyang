@@ -2384,7 +2384,7 @@ const TALK_BASE={
  owner:['우리 {O}? 오늘도 나 엄청 예뻐해 줬다냥','{O} 얘기하는 거냥? 나 없으면 못 산다옹','집사는... 그럭저럭 잘 키우고 있다냥'],
  ask:['나? {N}는 오늘 창밖 구경하고 낮잠 잤다냥','글쎄다냥~ 비밀이다옹','그건 {O}한테 물어봐냥'],
 };
-function talkReply(v,text){
+function talkReplyBase(v,text){
   if(v.sleepUntil&&v.sleepUntil>now())return sleepLine(v);
   const p=PT[ptypeOf(v)]?ptypeOf(v):'aloof',P=TALK_P[p]||TALK_P.aloof,isOwn=v.owner===S.me,U=isOwn?'집사':(ownerName(S.me)||'친구'),O=isOwn?'집사':(ownerName(v.owner)+'님'),bl=isOwn?4:bondInfo(myBond(v)).lv,m=v.st.mood,H=new Date(now()+9*HOUR).getUTCHours();
   if(v.sick)return pick(['아파서 말하기 힘들다냥... 알약 있냥?','콜록... 오늘은 쉬고 싶다옹','몸이 안 좋다냥... 옆에만 있어 줘']);
@@ -2408,6 +2408,42 @@ function talkReply(v,text){
   if(v.stage==='elder'&&Math.random()<.3)out='허허, '+out;
   return out.slice(0,90);
 }
+let TALK_META={};
+const MEM_T=[['tired',/피곤|지쳐|졸려|힘들/],['sad',/슬퍼|우울|속상|외로|ㅠㅠ|ㅜㅜ/],['hungry',/배고|굶|밥\s*못/],['sickme',/아파|감기|두통|몸살|열\s*나/],['work',/출근|회사|일하|야근|업무|회의/],['happy',/좋은\s*일|기뻐|신나|행복|최고의/],['exam',/시험|공부|숙제/]];
+const MEM_FU={tired:['아까 피곤하다더니 좀 쉬었냥?','이제 덜 피곤하냥? 걱정했다옹'],sad:['아까 속상하다고 했지... 이제 좀 괜찮냥?','기분은 좀 나아졌냥? 계속 생각났다옹'],hungry:['아까 배고프다더니 밥은 먹었냥?','밥 먹었냥? 굶으면 안 된다옹'],sickme:['아까 아프다더니 괜찮냥? 약 먹었냥?','몸은 좀 어때냥? 따뜻하게 하고 있어'],work:['오늘 일은 잘 끝났냥? 고생했다옹','회사 일 많았냥? 이제 쉬어라냥'],happy:['아까 좋은 일 있다던데 뭐였냥? 궁금하다옹','오늘 좋은 일 있었다며! 나도 기분 좋다냥'],exam:['시험공부는 잘 돼 가냥? 응원한다옹','공부 힘내라냥! 끝나면 같이 놀자']};
+const CAT_Q=[['snack','근데... 츄르 가져왔냥?'],['play','같이 놀래냥?'],['day','오늘 하루는 어땠냥?'],['like','나 좋아하냥?'],['back','내일도 놀러 올 거냥?']];
+const YES=/^(응|어|웅|ㅇㅇ|ㅇ|그래|좋아|당연|물론|네|예|yes|ok|오케이|가져왔|그럼)/i,NO=/^(아니|ㄴㄴ|ㄴ|싫어|없어|안\s*가져|노|no|글쎄|몰라)/i;
+const Q_RE={snack:{y:['와아! 빨리 줘냥! 츄르 츄르!','역시 최고다옹! 냠냠'],n:['힝... 다음엔 꼭 가져와냥','츄르 없으면 반만 반가워할 거다옹']},play:{y:['신난다! 우다다다 출발냥!','좋아! 털실 가져올게옹'],n:['칫... 그럼 혼자 놀 거다냥','다음엔 꼭 놀아줘옹']},like:{y:['헤헤 나도 좋아냥! 골골골','알고 있었다옹♡'],n:['흥! 거짓말인 거 다 안다냥','...그래도 난 좋아한다옹']},back:{y:['약속이다냥! 꼭 와','기다리고 있을게옹!'],n:['힝... 그래도 시간 나면 와냥','기다리는 건 자신 있다옹']}};
+const DAY_GOOD=/좋|괜찮|행복|재밌|신나|최고|맛있|ㅋㅋ|ㅎㅎ/,DAY_BAD=/별로|힘들|피곤|최악|짜증|슬퍼|우울|바빴|ㅠ/;
+function catTodayLine(v){const d=(v.dy||{})[kstDay()]||{};const ks=Object.keys(d);const F=ks.find(k=>k.startsWith('fish:')),B=ks.find(k=>k.startsWith('bug:'));const L=[];
+  if(F){const f=FMAP[F.slice(5)];if(f&&!f.junk)L.push(`나 오늘 낚시해서 ${f.n} 잡았다냥! 대단하지?`)}
+  if(B){const b=(typeof BMAP!=='undefined'&&BMAP[B.slice(4)])||null;if(b&&!b.junk)L.push(`오늘 풀숲에서 ${b.n} 잡았다옹! 자랑하고 싶었어`)}
+  if(d.shark)L.push('오늘 상어한테 물렸다냥... 아직도 얼얼해');if(d.sting)L.push('오늘 말벌한테 쏘였다옹... 위로해 줘');if(d.fs)L.push('나 이번 주 패션쇼 나갔다냥! 투표해 줘');if(d.grew)L.push('나 오늘 한 뼘 더 컸다냥!');if(d.wed)L.push('오늘 결혼식 다녀왔다옹! 맛있는 거 많았어');if(d.nap>=2)L.push('오늘 낮잠을 몇 번이나 잤는지 모르겠다냥 zz');
+  return L.length?pick(L):null}
+function talkReply(v,text){
+  TALK_META={};
+  if(v.sleepUntil&&v.sleepUntil>now())return sleepLine(v);
+  const H=chatMsgs(v.id,S.me),lastCat=[...H].reverse().find(m=>m.t==='c'),lastU=[...H].reverse().find(m=>m.t==='u'),t=text.trim();
+  // 1. answer to cat's question
+  if(lastCat&&lastCat.q&&now()-lastCat.at<6*HOUR){const q=lastCat.q;
+    if(q==='day'){if(DAY_BAD.test(t))return pick(['그랬구나... 고생 많았다냥. 내가 골골송 불러줄게','힘든 날도 있다옹. 오늘은 푹 쉬어']);if(DAY_GOOD.test(t))return pick(['좋은 하루였구나! 나도 덩달아 기분 좋다냥','헤헤 다행이다옹! 내일도 좋은 일만 있어라냥']);if(t.length>=6)return pick(['그런 일이 있었구나냥! 얘기해 줘서 고맙다옹','오오 그랬냥? 더 듣고 싶다냥'])}
+    else if(Q_RE[q]){if(YES.test(t))return pick(Q_RE[q].y);if(NO.test(t))return pick(Q_RE[q].n)}}
+  // 2. same message repeated
+  if(lastU&&lastU.text===t&&now()-lastU.at<10*MIN&&Math.random()<.7)return pick(['또 그 말이냥? ㅋㅋ 다 들었다옹','같은 말 두 번 했다냥! 앵무새냥?','알았다냥 알았어~ ㅋㅋ']);
+  let base=talkReplyBase(v,text);const it=(T_INT.find(([k,re])=>re.test(text))||['etc'])[0];const pre=[];
+  // 3. long absence
+  if(lastU&&['greet','etc','love'].includes(it)){const gap=Math.floor((now()-lastU.at)/DAY);if(gap>=2)pre.push(gap>=7?`${gap}일 만이다냥! 잊어버린 줄 알았다옹...`:`${gap}일 만이다냥! 보고 싶었다옹`)}
+  // 4. follow-up on earlier topic
+  if(['greet','etc','ask','happy'].includes(it)){const fu=new Set(H.filter(m=>m.t==='c'&&m.mem).map(m=>m.mem+'@'+m.memAt));
+    const past=[...H].reverse().filter(m=>m.t==='u'&&now()-m.at>20*MIN&&now()-m.at<2*DAY).map(m=>{const x=MEM_T.find(([k,re])=>re.test(m.text));return x?{k:x[0],at:m.at}:null}).find(x=>x&&!fu.has(x.k+'@'+x.at));
+    if(past&&Math.random()<.85){TALK_META.mem=past.k;TALK_META.memAt=past.at;return(pre.length?pre.join(' ')+' ':'')+pick(MEM_FU[past.k])}}
+  // 5. share today's event on greeting
+  if(it==='greet'&&Math.random()<.6){const e=catTodayLine(v);if(e&&!H.some(m=>m.t==='c'&&m.text.includes(e.slice(0,10))&&kstDay(m.at)===kstDay()))return(pre.length?pre.join(' ')+' ':'')+e}
+  let out=(pre.length?pre.join(' ')+' ':'')+base;
+  // 6. sometimes ask a question back
+  if(!lastCat||!lastCat.q||now()-lastCat.at>30*MIN){if(Math.random()<.22&&!/[?？]$/.test(out)){const cand=CAT_Q.filter(([k])=>!(k==='back'&&new Date(now()+9*HOUR).getUTCHours()<18));const[qk,ql]=pick(cand);TALK_META.q=qk;out+=' '+ql}}
+  return out.slice(0,120);
+}
 let talkT=0;
 async function talk(id,text){
   text=String(text||'').replace(/\s+/g,' ').trim().slice(0,40);if(!text)return null;
@@ -2417,7 +2453,7 @@ async function talk(id,text){
   talkT=now();addBond(id,2);qEvent('talk');dyAdd(id,'talk:'+ownerName(S.me));
   Store.tx('cats/'+id,c=>{if(!c)return c;norm(c);tick(c,now());bumpTr(c,{talk:1});const nt=ptypeOf(c);if(nt!==c.ptype&&c.ptype){const pn=PT[nt].n;setTimeout(()=>log(`${title(c)}의 성격이 '${pn}'${josa(pn,'으로','로').slice(pn.length)} 바뀌었어요.`),0)}c.ptype=nt;return roundCat(c)});
   const rp=talkReply(v,text),t0=now();
-  await Store.push(`cats/${id}/chat/${S.me}`,{by:S.me,t:'u',text,at:t0});await Store.push(`cats/${id}/chat/${S.me}`,{by:'cat',t:'c',text:rp,at:t0+1});
+  await Store.push(`cats/${id}/chat/${S.me}`,{by:S.me,t:'u',text,at:t0});await Store.push(`cats/${id}/chat/${S.me}`,Object.assign({by:'cat',t:'c',text:rp,at:t0+1},TALK_META));
   if(v.owner!==S.me){await Store.set(`users/${v.owner}/chatNew/${id}~${S.me}`,{at:t0,by:S.me,cat:id,text});await Store.set(`users/${S.me}/chatIdx/${id}`,t0)}
   chatTrim(id,S.me);return rp;
 }
