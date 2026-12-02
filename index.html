@@ -613,6 +613,10 @@ html.noscroll,html.noscroll body{overflow:hidden}
 button,a,input,select,textarea,[data-a]{touch-action:manipulation}
 .fscard{min-width:0;overflow:hidden}.fscard .pic svg{max-width:100%}.fscard .btn{white-space:normal;text-align:center;line-height:1.25;width:100%}
 .mbug.big{width:16%;max-width:72px;pointer-events:none}.bring{position:absolute;width:30%;max-width:170px;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);z-index:2;pointer-events:none;display:none}
+.chatlog{max-height:52vh;min-height:180px;overflow-y:auto;background:#f6f3fa;border-radius:16px;padding:10px;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.cmsg{display:flex;gap:6px;align-items:flex-end;max-width:86%}.cmsg p{margin:2px 0 0;padding:8px 12px;border-radius:16px;background:#fff;border:1px solid var(--line);font-size:.93rem;line-height:1.4;word-break:break-all}.cmsg small{font-size:.72rem;color:var(--muted)}.cmsg .ct{display:block;margin-top:2px}
+.cmsg.right{align-self:flex-end;flex-direction:row-reverse;text-align:right}.cmsg.right p{background:var(--pink);color:#fff;border-color:var(--pink)}
+.cav{width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:#fff;overflow:hidden;border:1px solid var(--line)}.cav svg{width:100%;height:100%}.cav.who{display:flex;align-items:center;justify-content:center;background:var(--teal-l);font-weight:700;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -2362,31 +2366,49 @@ function talkReply(v,text){
   return a<40?pick(['...뭐냥','냥? 누구세요?']):a<80?pick(['냐옹! 반가워','안녕이다냥!','오늘 날씨 좋다냥']):pick(['골골~ 놀러 와줘서 고마워냥','와아 친구다! 냐아앙']);
 }
 let talkT=0;
-async function talk(id,text,secret){
+async function talk(id,text){
   text=String(text||'').replace(/\s+/g,' ').trim().slice(0,40);if(!text)return null;
   if(now()-talkT<3000){toast('조금 천천히 말해주세요');return null}
   const v=live(S.cats[id]);if(!v)return null;
   if(v.status==='runaway'){toast('지금은 가출 중이에요');return null}
   talkT=now();addBond(id,2);qEvent('talk');dyAdd(id,'talk:'+ownerName(S.me));
   Store.tx('cats/'+id,c=>{if(!c)return c;norm(c);tick(c,now());bumpTr(c,{talk:1});const nt=ptypeOf(c);if(nt!==c.ptype&&c.ptype){const pn=PT[nt].n;setTimeout(()=>log(`${title(c)}의 성격이 '${pn}'${josa(pn,'으로','로').slice(pn.length)} 바뀌었어요.`),0)}c.ptype=nt;return roundCat(c)});
-  if(v.owner!==S.me)await Store.push(`users/${v.owner}/secret`,Object.assign({by:S.me,cat:v.id,text,at:now()},secret?{}:{pub:1}));
-  return talkReply(v,text);
+  const rp=talkReply(v,text),t0=now();
+  await Store.push(`cats/${id}/chat/${S.me}`,{by:S.me,t:'u',text,at:t0});await Store.push(`cats/${id}/chat/${S.me}`,{by:'cat',t:'c',text:rp,at:t0+1});
+  if(v.owner!==S.me){await Store.set(`users/${v.owner}/chatNew/${id}~${S.me}`,{at:t0,by:S.me,cat:id,text});await Store.set(`users/${S.me}/chatIdx/${id}`,t0)}
+  chatTrim(id,S.me);return rp;
 }
-function openTalk(id){
-  const v=live(S.cats[id]);if(!v)return;
-  openSheet(`<h2>${esc(title(v))}에게 말 걸기</h2><p class="lead">한 말은 마을 소식에 남고, ${esc(ownerName(v.owner))}님 바탕화면 고양이도 알려줘요.</p>
-  <div class="list" id="tlog" data-live="1"></div>
-  <div class="ch" style="margin:10px 0">${TALK_QUICK.map(q=>`<button data-a="tquick" data-id="${id}" data-v="${esc(q)}">${esc(q)}</button>`).join('')}</div>
-  <div class="row"><input id="tin" maxlength="40" placeholder="하고 싶은 말 (40자까지)" aria-label="하고 싶은 말" style="flex:1;min-width:0;border:1.5px solid var(--line);border-radius:14px;padding:11px 14px"><button class="btn" data-a="tsend" data-id="${id}">보내기</button></div>
-  <label class="row" style="margin-top:10px;gap:8px;font-size:.88rem;cursor:pointer"><input type="checkbox" id="tsec" style="width:20px;height:20px"> <span><b>비밀로 보내기</b> · 마을 소식에 올라가지 않고, ${esc(ownerName(v.owner))}님 우체통으로만 가요 (알림에도 내용은 안 보여요)</span></label>`);
+function openTalk(id){openChat(id,S.me)}
+const CHAT_MAX=80;
+function chatMsgs(cid,vis){const c=S.cats[cid];return Object.entries(((c&&c.chat)||{})[vis]||{}).map(([k,m])=>Object.assign({k},m)).filter(m=>m&&m.text).sort((a,b)=>a.at-b.at)}
+async function chatTrim(cid,vis){const L=chatMsgs(cid,vis);if(L.length<=CHAT_MAX)return;const up={};L.slice(0,L.length-CHAT_MAX).forEach(m=>up[`cats/${cid}/chat/${vis}/${m.k}`]=null);await Store.update(up)}
+function chatRooms(){const R=[];for(const c of myCats())for(const vis of Object.keys(c.chat||{})){if(vis===S.me)continue;const L=chatMsgs(c.id,vis);if(L.length)R.push({cid:c.id,vis,last:L[L.length-1]})}
+  for(const cid of Object.keys((me()||{}).chatIdx||{})){const c=S.cats[cid];if(!c||c.owner===S.me)continue;const L=chatMsgs(cid,S.me);if(L.length)R.push({cid,vis:S.me,last:L[L.length-1]})}
+  for(const c of myCats()){const L=chatMsgs(c.id,S.me);if(L.length)R.push({cid:c.id,vis:S.me,last:L[L.length-1]})}
+  const nw=(me()||{}).chatNew||{};R.forEach(r=>r.unread=!!nw[r.cid+'~'+r.vis]);return R.sort((a,b)=>b.last.at-a.last.at)}
+const chatUnread=()=>Object.keys((me()||{}).chatNew||{}).length;
+function chatRoomItem(r){const c=S.cats[r.cid];if(!c)return'';const mineCat=c.owner===S.me,who=mineCat?(r.vis===S.me?'나':ownerName(r.vis)+'님'):ownerName(c.owner)+'님 냥이';const lt=r.last.t==='c'?`${c.name}: ${r.last.text}`:r.last.t==='o'?`${ownerName(r.last.by)}: ${r.last.text}`:`${r.last.by===S.me?'나':ownerName(r.last.by)}: ${r.last.text}`;
+  return`<button class="item" data-a="chat" data-v="${r.cid}" data-k="${esc(r.vis)}" style="text-align:left;${r.unread?'background:#f1ecff;border-color:#d9ccff':''}"><div class="thumb" style="width:44px;height:44px;flex-basis:44px">${catSVG(live(c),{still:true})}</div><div class="tx" style="flex:1;min-width:0"><b>${esc(c.name)} <small class="grow">· ${esc(who)}</small>${r.unread?' <span class="chip pink">새 대화</span>':''}</b><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">${esc(lt)}</span></div><span class="grow" style="font-size:.75rem">${ago(r.last.at)}</span></button>`}
+function chatLogHTML(cid,vis){const c=S.cats[cid];if(!c)return'';const L=chatMsgs(cid,vis);const lc=live(c);
+  return L.length?L.map(m=>{const right=m.by===S.me;if(m.t==='c')return`<div class="cmsg left"><div class="cav">${catSVG(lc,{still:true,expr:'happy'})}</div><div><small>${esc(c.name)}</small><p>${esc(m.text)}</p></div></div>`;
+    return`<div class="cmsg ${right?'right':'left'}">${right?'':`<div class="cav who">${esc((ownerName(m.by)||'?').slice(0,1))}</div>`}<div>${right?'':`<small>${esc(ownerName(m.by))}${m.t==='o'?' (집사)':''}</small>`}<p>${esc(m.text)}</p><small class="ct">${ago(m.at)}</small></div></div>`}).join(''):`<p class="grow" style="text-align:center">${c.owner===S.me&&vis===S.me?'내 냥이에게 말을 걸어 보세요!':'첫 마디를 건네 보세요!'}</p>`}
+function openChat(cid,vis){const c=S.cats[cid];if(!c)return;vis=vis||S.me;const isVis=vis===S.me,mineCat=c.owner===S.me;S.chatOpen={cid,vis,n:-1};
+  if(((me()||{}).chatNew||{})[cid+'~'+vis])Store.set(`users/${S.me}/chatNew/${cid}~${vis}`,null);
+  openSheet(`<div class="row" style="gap:10px;align-items:center"><div class="thumb" style="width:52px;height:52px;flex-basis:52px">${catSVG(live(c),{still:true})}</div><div class="tx"><h2 style="margin:0">${esc(c.name)}</h2><span class="grow">${mineCat?(isVis?'내 냥이와의 대화':`${esc(ownerName(vis))}님과 ${esc(c.name)}의 대화방`):`${esc(ownerName(c.owner))}님 냥이 · 집사도 함께 볼 수 있어요`}</span></div></div>
+  <div class="chatlog" id="chatlog" data-live="1">${chatLogHTML(cid,vis)}</div>
+  ${isVis?`<div class="ch" style="margin:8px 0">${TALK_QUICK.map(q=>`<button data-a="tquick" data-id="${cid}" data-v="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:''}
+  <div class="row" style="margin-top:6px"><input id="tin" maxlength="40" placeholder="${isVis?'냥이에게 하고 싶은 말':esc(ownerName(vis))+'님에게 답장'} (40자까지)" aria-label="메시지" style="flex:1;min-width:0;border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;font-size:16px"><button class="btn" data-a="tsend" data-id="${cid}" data-k="${esc(vis)}">보내기</button></div>
+  ${isVis?`<p class="grow" style="margin:6px 0 0">${mineCat?'':`${esc(ownerName(c.owner))}님도 이 대화를 볼 수 있고 답장할 수 있어요.`}</p>`:`<p class="grow" style="margin:6px 0 0">집사로서 답장해요. 냥이 대신 말하고 싶으면 앞에 '냥:'을 붙여 보세요.</p>`}`);
+  chatScroll();}
+function chatScroll(){setTimeout(()=>{const l=$('#chatlog');if(l)l.scrollTop=l.scrollHeight},30)}
+async function talkUI(id,text,vis){
+  const said=String(text||'').replace(/\s+/g,' ').trim().slice(0,40);if(!said)return;vis=vis||S.me;const c=S.cats[id];if(!c)return;
+  if(vis===S.me){const r=await talk(id,said);if(r==null)return}
+  else{if(c.owner!==S.me)return;const asCat=/^냥\s*[:：]/.test(said),tx=asCat?said.replace(/^냥\s*[:：]\s*/,''):said;if(!tx)return;const t0=now();await Store.push(`cats/${id}/chat/${vis}`,{by:asCat?'cat':S.me,t:asCat?'c':'o',text:tx,at:t0});await Store.set(`users/${vis}/chatNew/${id}~${vis}`,{at:t0,by:S.me,cat:id,text:tx,o:1});chatTrim(id,vis)}
+  const i=$('#tin');if(i){i.value='';i.focus()}setTimeout(chatRefresh,120);
 }
-async function talkUI(id,text){
-  const said=String(text||'').trim();const sec=!!($('#tsec')&&$('#tsec').checked);const r=await talk(id,said,sec);if(r==null)return;if(sec)toast('비밀 메시지를 보냈어요');
-  const v=S.cats[id];const lg=$('#tlog');if(!lg)return;
-  lg.insertAdjacentHTML('beforeend',`<div class="item" style="justify-content:flex-end;background:var(--pink-l)"><span>${sec?'(비밀) ':''}${esc(said)}</span></div>`);
-  setTimeout(()=>{const l=$('#tlog');if(l&&v)l.insertAdjacentHTML('beforeend',`<div class="item"><div class="thumb" style="width:38px;height:38px;flex-basis:38px">${catSVG(live(v),{still:true,expr:'happy'})}</div><span><b>${esc(v.name)}</b> ${esc(r)}</span></div>`)},700);
-  const i=$('#tin');if(i){i.value='';i.focus()}
-}
+function chatRefresh(){const o=S.chatOpen,l=$('#chatlog');if(!o||!l){S.chatOpen=null;return}const n=chatMsgs(o.cid,o.vis).length;if(n!==o.n){o.n=n;l.innerHTML=chatLogHTML(o.cid,o.vis);chatScroll();if(((me()||{}).chatNew||{})[o.cid+'~'+o.vis])Store.set(`users/${S.me}/chatNew/${o.cid}~${o.vis}`,null)}}
+setInterval(chatRefresh,1500);
 
 /* ================= training rankings ================= */
 const RANKG={match:{n:'카드 짝 맞추기',better:(a,b)=>!b||a.moves<b.moves||(a.moves===b.moves&&a.ms<b.ms),fmt:r=>`${r.moves}번 · ${(r.ms/1000).toFixed(1)}초`,cmp:(a,b)=>a.moves-b.moves||a.ms-b.ms},
@@ -2639,16 +2661,17 @@ function openVillage(){
 /* ================= mailbox ================= */
 const MAILBOX_SVG=f=>`<svg viewBox="0 0 64 80"><rect x="28" y="40" width="8" height="40" fill="#8a6a48"/><path d="M8 44 V22 a24 18 0 0 1 48 0 V44 Z" fill="#e2453c" stroke="#a8261c" stroke-width="3" stroke-linejoin="round"/><rect x="18" y="26" width="28" height="5" rx="2.5" fill="#7a1a14"/><path d="M50 20 V${f?4:20} h10 v${f?8:0} h-10" fill="#ffd43b" stroke="#c9962a" stroke-width="2"/><circle cx="32" cy="38" r="3" fill="#ffd43b"/></svg>`;
 function mailInv(){const hide=(me()||{}).mailHide||{};return myWeddings().filter(w=>(w.inv||{})[S.me]&&!isHost(w)&&!hide[w.id]).sort((a,b)=>(b.inv[S.me]||0)-(a.inv[S.me]||0))}
-function mailUnread(){return secretList().filter(m=>!m.read).length+mailInv().filter(w=>!(w.seen||{})[S.me]).length}
+function mailUnread(){return chatUnread()+secretList().filter(m=>!m.read).length+mailInv().filter(w=>!(w.seen||{})[S.me]).length}
 function mailboxHTML(){const n=mailUnread();return`<button class="mailbox" data-a="mailbox" aria-label="우체통${n?` (새 편지 ${n}통)`:''}">${MAILBOX_SVG(n>0)}${n?`<span class="ex">${n}</span>`:''}</button>`}
 function openMailbox(){
   const SM=secretList(),INV=mailInv();
   const up={};SM.filter(m=>!m.read).forEach(m=>up[`users/${S.me}/secret/${m.k}/read`]=true);INV.filter(w=>!(w.seen||{})[S.me]).forEach(w=>up[`cats/${w.id}/wedding/seen/${S.me}`]=true);
   const newSec=new Set(SM.filter(m=>!m.read).map(m=>m.k)),newInv=new Set(INV.filter(w=>!(w.seen||{})[S.me]).map(w=>w.id));
   if(Object.keys(up).length)setTimeout(()=>Store.update(up),600);
-  openSheet(`<h2>우체통</h2><p class="lead">받은 청첩장과, 친구들이 내 냥이에게 건 말·비밀 메시지를 모아 둬요. 직접 지우기 전까지 그대로 남아 있어요.</p>
+  openSheet(`<h2>우체통</h2><p class="lead">받은 청첩장과 냥이 대화방을 모아 둬요.</p>
   <div class="sect">청첩장 ${INV.length}통</div>${INV.length?`<div class="list">${INV.map(w=>{const ph=wedPhase(w);return`<div class="item" style="background:linear-gradient(90deg,#fff7fa,#fffdf5);border-color:#ffd6e3;align-items:flex-start"><div class="tx" style="flex:1"><b>${esc(wedNames(w))} 결혼식${newInv.has(w.id)?' <span class="chip pink">새 편지</span>':''}</b><span>${wedWhen(w)} · ${{prep:'준비 중',soon:'곧 시작',live:'지금 진행 중!',done:'끝났어요'}[ph]}</span></div><div class="row" style="flex-direction:column;gap:6px"><button class="btn small" data-a="wgo" data-v="${w.id}">${ph==='done'?'앨범 보기':'결혼식장 가기'}</button><button class="btn small ghost" data-a="mailhide" data-v="${w.id}">버리기</button></div></div>`}).join('')}</div>`:'<p class="grow">받은 청첩장이 없어요.</p>'}
-  <div class="sect">받은 메시지 ${SM.length}통 <small class="grow">· 나만 볼 수 있어요</small></div>${SM.length?`<div class="list">${SM.slice(0,40).map(m=>`<div class="item" style="align-items:flex-start;${newSec.has(m.k)?'background:#f1ecff;border-color:#d9ccff':''}"><div class="tx" style="flex:1"><b>${esc(ownerName(m.by))} <span class="chip ${m.pub?'':'pink'}" style="font-size:.7rem">${m.pub?'말 걸기':'비밀'}</span>${newSec.has(m.k)?' <span class="chip pink">새 편지</span>':''}</b><span style="display:block;color:var(--ink);font-size:.92rem;margin:2px 0">${esc(m.text)}</span><span>${ago(m.at)}${m.cat&&S.cats[m.cat]?' · '+esc(S.cats[m.cat].name)+'에게':''}</span></div><div class="row" style="flex-direction:column;gap:6px"><button class="btn small" data-a="srep" data-v="${m.by}">답장</button><button class="btn small ghost" data-a="mdel" data-v="${m.k}">지우기</button></div></div>`).join('')}</div>${SM.length>1?'<button class="btn small ghost block" style="margin-top:8px" data-a="mdelall">비밀 메시지 모두 지우기</button>':''}`:'<p class="grow">받은 비밀 메시지가 없어요.</p>'}`);
+  ${(()=>{const R=chatRooms();return`<div class="sect">💬 대화방 ${R.length}개 <small class="grow">· 냥이별로 주고받은 대화를 모두 볼 수 있어요</small></div>${R.length?`<div class="list">${R.map(chatRoomItem).join('')}</div>`:'<p class="grow">아직 대화가 없어요. 친구 냥이에게 말을 걸어 보세요!</p>'}`})()}
+  ${SM.length?`<div class="sect">예전 메시지 ${SM.length}통 <small class="grow">· 대화방 전에 받은 메시지예요</small></div>`:''}${SM.length?`<div class="list">${SM.slice(0,40).map(m=>`<div class="item" style="align-items:flex-start;${newSec.has(m.k)?'background:#f1ecff;border-color:#d9ccff':''}"><div class="tx" style="flex:1"><b>${esc(ownerName(m.by))} <span class="chip ${m.pub?'':'pink'}" style="font-size:.7rem">${m.pub?'말 걸기':'비밀'}</span>${newSec.has(m.k)?' <span class="chip pink">새 편지</span>':''}</b><span style="display:block;color:var(--ink);font-size:.92rem;margin:2px 0">${esc(m.text)}</span><span>${ago(m.at)}${m.cat&&S.cats[m.cat]?' · '+esc(S.cats[m.cat].name)+'에게':''}</span></div><div class="row" style="flex-direction:column;gap:6px"><button class="btn small ghost" data-a="mdel" data-v="${m.k}">지우기</button></div></div>`).join('')}</div>${SM.length>1?'<button class="btn small ghost block" style="margin-top:8px" data-a="mdelall">예전 메시지 모두 지우기</button>':''}`:''}`);
 }
 
 /* ================= village notice board ================= */
@@ -3652,22 +3675,15 @@ function viewCats(){
   <div class="panel" style="margin-top:12px"><button class="btn ghost block" style="margin-bottom:10px" data-a="hall">🏛 명예의 전당${(u.gradN||0)?` · 졸업 ${u.gradN}번`:''}</button>${myCats().filter(c=>c.stage==='elder').map(c=>`<button class="btn block" style="margin-bottom:8px" data-a="gradtalk" data-v="${c.id}">🎓 ${esc(c.name)}와(과) 졸업 이야기 나누기</button>`).join('')}<p class="lead" style="margin:0 0 10px">함께 살 수 있는 고양이는 최대 ${MAX_CATS}마리예요 (지금 ${myCats().length}마리). 광장에는 대표 고양이 한 마리만 나가요. 결혼한 고양이는 조건을 채우면 아기를 가질 수 있어요(결혼 2일 뒤부터, 5일에 한 번, 800코인).</p>${(u.inv||{}).adopt?`<button class="btn block" data-a="adopt">분양권으로 새 고양이 데려오기</button>`:'<p class="grow" style="margin:0">분양권(1,000코인)이 있으면 새 고양이를 직접 만들어 데려올 수도 있어요.</p>'}</div>`;
 }
 function secretList(){return Object.entries((me()&&me().secret)||{}).map(([k,m])=>Object.assign({k},m)).sort((a,b)=>b.at-a.at)}
-function openSecretReply(to){
-  openSheet(`<h2>${esc(ownerName(to))}님에게 비밀 답장</h2><p class="lead">마을 소식에 올라가지 않고, 받는 사람에게만 알림이 가요.</p><textarea id="srep" maxlength="100" rows="3" aria-label="비밀 답장" style="width:100%;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;font-family:var(--body);font-size:16px;resize:none" placeholder="100자까지"></textarea><button class="btn block" style="margin-top:10px" data-a="srsend" data-v="${to}">비밀로 보내기</button>`);
-}
-async function sendSecret(to){
-  const t=String(($('#srep')||{}).value||'').replace(/\s+/g,' ').trim().slice(0,100);if(!t)return toast('보낼 말을 적어주세요');
-  await Store.push(`users/${to}/secret`,{by:S.me,text:t,at:now()});closeSheet();toast('비밀 답장을 보냈어요');
-}
 function viewNews(){
   const SM=secretList();const unread=SM.filter(m=>!m.read);
   if(unread.length&&!S.secMark){S.secMark=1;const up={};unread.forEach(m=>up[`users/${S.me}/secret/${m.k}/read`]=true);setTimeout(()=>{Store.update(up);S.secMark=0},1500)}
-  const secHtml=SM.length?`<div class="sect">나에게 온 메시지 <small class="grow">· 나만 볼 수 있어요</small></div><div class="list">${SM.slice(0,20).map(m=>`<div class="item" style="align-items:flex-start;${m.read?'':'background:#f1ecff;border-color:#d9ccff'}"><div class="tx"><b>${esc(ownerName(m.by))}${m.read?'':' <span class="chip pink">새 메시지</span>'}</b><span style="display:block;color:var(--ink);font-size:.92rem;margin:2px 0">${esc(m.text)}</span><span>${ago(m.at)}${m.cat&&S.cats[m.cat]?' · '+esc(S.cats[m.cat].name)+'에게':''}</span></div><div class="row" style="flex-direction:column;gap:6px"><button class="btn small" data-a="srep" data-v="${m.by}">답장</button><button class="btn small ghost" data-a="sdel" data-v="${m.k}">지우기</button></div></div>`).join('')}</div>`:'';
+  const CR=chatRooms().filter(r=>r.unread),secHtml=CR.length?`<div class="sect">💬 새 대화</div><div class="list">${CR.slice(0,10).map(chatRoomItem).join('')}</div>`:'';
   const P=Object.entries(S.props).map(([k,p])=>Object.assign({k},p)).filter(p=>p.status==='pending');
   const inbox=P.filter(p=>p.toOwner===S.me),sent=P.filter(p=>p.fromOwner===S.me);
   const feed=[...vFeed()].reverse().slice(0,60);
   S.seenFeed=feed[0]?feed[0].at:S.seenFeed;try{localStorage.setItem('nyang-seen-feed',S.seenFeed)}catch(e){}
-  return weddingNews()+celebNews()+`${inbox.length?`<div class="sect">받은 청혼</div><div class="list">${inbox.map(p=>{const a=S.cats[p.from],b=S.cats[p.to];if(!a||!b)return'';return`<div class="item"><div class="thumb">${catSVG(a,{still:true})}</div><div class="tx"><b>${esc(title(a))}</b><span>${esc(b.name)}에게 청혼했어요 · ${ago(p.at)}</span></div><div class="row"><button class="btn small" data-a="accept" data-v="${p.k}">수락</button><button class="btn small ghost" data-a="decline" data-v="${p.k}">거절</button></div></div>`}).join('')}</div>`:''}
+  return secHtml+weddingNews()+celebNews()+`${inbox.length?`<div class="sect">받은 청혼</div><div class="list">${inbox.map(p=>{const a=S.cats[p.from],b=S.cats[p.to];if(!a||!b)return'';return`<div class="item"><div class="thumb">${catSVG(a,{still:true})}</div><div class="tx"><b>${esc(title(a))}</b><span>${esc(b.name)}에게 청혼했어요 · ${ago(p.at)}</span></div><div class="row"><button class="btn small" data-a="accept" data-v="${p.k}">수락</button><button class="btn small ghost" data-a="decline" data-v="${p.k}">거절</button></div></div>`}).join('')}</div>`:''}
   ${sent.length?`<div class="sect">보낸 청혼</div><div class="list">${sent.map(p=>{const b=S.cats[p.to];return b?`<div class="item"><div class="thumb">${catSVG(b,{still:true})}</div><div class="tx"><b>${esc(title(b))}</b><span>대답을 기다리는 중 · ${ago(p.at)}</span></div></div>`:''}).join('')}</div>`:''}
   <div class="sect">마을 소식</div>${feed.length?`<div class="feed">${feed.map(f=>`<div><time>${ago(f.at)}</time><span>${esc(f.text)}</span></div>`).join('')}</div>`:'<div class="empty">아직 소식이 없어요.</div>'}`;
 }
@@ -4036,8 +4052,6 @@ document.addEventListener('click',async e=>{
     case'buyhoney':await buyHoney();render();break;
     case'cheer':await cheer(v,el.dataset.k);break;
     case'celebgot':await celebGot(v,el.dataset.k);break;
-    case'srep':openSecretReply(v);break;
-    case'srsend':await sendSecret(v);break;
     case'sdel':await Store.set(`users/${S.me}/secret/${v}`,null);toast('지웠어요');break;
     case'pill':await givePill();break;
     case'evtab':if(['quest','att','lotto'].includes(v)){S.tab.ev='daily';S.tab.evd=v}else if(['fish','bug'].includes(v)){S.tab.ev='play';S.tab.evp=v}else S.tab.ev=v;render();break;
@@ -4062,8 +4076,9 @@ document.addEventListener('click',async e=>{
     case'dflower':{closeDeskMenu();const id2=el.dataset.id;await giveFlower(id2,v);deskSay(id2,pick(['꽃이다냥! 고마워♡','향기 좋다옹','나 인기 많아지겠다냥']),3000);break}
     case'dact':{closeDeskMenu();const s2=DS[el.dataset.id];if(!s2)break;if(s2.sleep){deskSay(el.dataset.id,sleepLine(live(S.cats[el.dataset.id])||{}),2400);break}deskDo(el.dataset.id,v);if(s2.mine)Store.set('cats/'+el.dataset.id+'/act',{k:v,at:now(),dev:DEV});if(s2.mine&&S.cats[el.dataset.id])catTx(el.dataset.id,c=>{bumpTr(c,v==='angry'?{anger:1}:{trick:1})});break}
     case'talk':openTalk(v);break;
-    case'tquick':talkUI(el.dataset.id,v);break;
-    case'tsend':talkUI(el.dataset.id,($('#tin')||{}).value);break;
+    case'tquick':talkUI(el.dataset.id,v,S.me);break;
+    case'tsend':talkUI(el.dataset.id,($('#tin')||{}).value,el.dataset.k);break;
+    case'chat':openChat(v,el.dataset.k);break;
     case'dtalk':{closeDeskMenu();const r=await talk(el.dataset.id,v);if(r==null)break;const m=activeCat();if(m)deskSay(m.id,v,2600);setTimeout(()=>deskSay(el.dataset.id,r,4500),1200);break}
     case'fpet':friendPet(v);break;
     case'gift':gift(v,el.dataset.k||'churu');break;
@@ -4266,9 +4281,9 @@ function deskNotify(){
 }
 let deskSecSeen=null;
 function deskSecret(){
-  const L=secretList(),ids=L.map(m=>m.k);if(deskSecSeen===null){deskSecSeen=new Set(ids);return}
-  const nw=L.filter(m=>!deskSecSeen.has(m.k)&&!m.read);ids.forEach(k=>deskSecSeen.add(k));if(!nw.length)return;
-  const m=activeCat();const t=nw[0].pub?`${ownerName(nw[0].by)}님이 ${(S.cats[nw[0].cat]||{}).name||'냥이'}에게 말을 걸었어요: "${nw[0].text}"`:`${ownerName(nw[0].by)}님에게서 비밀 메시지가 왔어요. 우리집 우체통에서 확인해요`;
+  const N=Object.entries((me()||{}).chatNew||{}),ids=N.map(([k,x])=>k+(x&&x.at));if(deskSecSeen===null){deskSecSeen=new Set(ids);return}
+  const nw=N.filter(([k,x])=>!deskSecSeen.has(k+(x&&x.at)));ids.forEach(k=>deskSecSeen.add(k));if(!nw.length)return;const x=nw[0][1]||{};
+  const m=activeCat();const t=x.o?`${ownerName(x.by)}님이 답장했어요: "${x.text}"`:`${ownerName(x.by)}님이 ${(S.cats[x.cat]||{}).name||'냥이'}에게 말을 걸었어요: "${x.text}"`;
   if(m)deskSay(m.id,t,7000);try{const n=new Notification('냥이마을',{body:t,icon:'icons/icon-192.png'});n.onclick=()=>DK&&DK.openMain()}catch(e){}
 }
 function deskFeed(){
