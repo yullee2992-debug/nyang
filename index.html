@@ -2583,14 +2583,16 @@ async function aiRoom(cid,vis,spk,text,hist){const a=aiCfg();if(!a||!a.key||a.on
 - 고양이 A: ${catBrief(X)}${X.sleepUntil&&X.sleepUntil>now()?' (지금 자는 중이라 잠꼬대만 함)':''}
 ${Y?`- 고양이 B: ${catBrief(Y)}${Y.sleepUntil&&Y.sleepUntil>now()?' (지금 자는 중이라 잠꼬대만 함)':''}\n`:''}- 사람: ${ownerName(X.owner)}(A의 집사)${vis!==X.owner?`, ${ownerName(vis)}(${Y?'B의 집사':'손님'})`:''}
 지금은 ${H.getUTCMonth()+1}월 ${H.getUTCDate()}일 ${H.getUTCHours()}시, 날씨 ${wx}.
-규칙: 고양이 대사만 써. 사람 대사는 절대 쓰지 마. 한국어로, 각 대사는 1~2문장(최대 60자), 냥체('냥','옹','다냥')를 자연스럽게, 각자 성격에 맞는 말투로. 대화 흐름과 방금 한 말의 내용에 구체적으로 반응해. 사람들끼리 나누는 말에도 고양이답게 끼어들어 반응해. 보통 한 마리가 대답하고, ${Y?'다른 고양이도 할 말이 있으면 가끔 이어서 한마디 해(최대 2개).':'A만 대답해.'} 괄호로 짧은 행동을 넣어도 돼. 이모지는 거의 쓰지 마. 고양이는 AI가 아니야.
+규칙: 고양이 대사만 써. 사람 대사는 절대 쓰지 마. A는 ${X.name}, ${Y?`B는 ${Y.name}이야. `:''}각 고양이는 자기 자신이고, 자기 이름이 불리면 '나'로 받아들여 대답해. 다른 고양이와 헷갈리지 마. 한국어로, 각 대사는 1~2문장(최대 60자), 냥체('냥','옹','다냥')를 자연스럽게, 각자 성격에 맞는 말투로. 대화 흐름과 방금 한 말의 내용에 구체적으로 반응해. 사람들끼리 나누는 말에도 고양이답게 끼어들어 반응해. 보통 한 마리가 대답하고, ${Y?'다른 고양이도 할 말이 있으면 가끔 이어서 한마디 해(최대 2개).':'A만 대답해.'} 괄호로 짧은 행동을 넣어도 돼. 이모지는 거의 쓰지 마. 고양이는 AI가 아니야.
 출력: JSON 배열만. 예: [{"who":"A","text":"..."}${Y?',{"who":"B","text":"..."}':''}]`;
-  const user=`${tr?`[지금까지의 대화]\n${tr}\n\n`:''}[방금 온 말]\n${who(spk)}: ${text}\n\n이어질 고양이 대사를 JSON으로 써줘.`;
+  const hitA=X.name&&text.includes(X.name),hitB=Y&&Y.name&&text.includes(Y.name);const tgt=hitB&&!hitA?'B':hitA&&!hitB?'A':hitA&&hitB?'AB':(Y&&spk===Y.owner&&spk!==vis?'B':'A');
+  const tgtLine=tgt==='AB'?`이번 말은 ${X.name}(A)와 ${Y.name}(B) 둘 다 부른 말이니 둘 다 대답해.`:tgt==='B'?`이번 말은 ${Y.name}(B)에게 한 말이니 반드시 B가 먼저 대답해.`:`이번 말은 ${X.name}(A)에게 한 말이니 반드시 A가 먼저 대답해.`;
+  const user=`${tr?`[지금까지의 대화]\n${tr}\n\n`:''}[방금 온 말]\n${who(spk)}: ${text}\n\n${tgtLine} 이어질 고양이 대사를 JSON으로 써줘.`;
   try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),10000);
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(a.model||AI_MODEL)}:generateContent?key=${encodeURIComponent(a.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:user}]}],generationConfig:{temperature:1,maxOutputTokens:600,responseMimeType:'application/json'}})});clearTimeout(tm);
     const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.error&&j.error.message)||r.status);
     let t=((j.candidates||[])[0]||{}).content;t=t&&(t.parts||[]).map(p=>p.text||'').join('').trim();t=t.replace(/^```(json)?|```$/g,'').trim();
-    let L=JSON.parse(t);if(!Array.isArray(L))L=[L];L=L.filter(x=>x&&x.text).slice(0,2).map(x=>({cat:(x.who==='B'&&Y)?Y.id:X.id,text:String(x.text).replace(/\s+/g,' ').slice(0,140)}));
+    let L=JSON.parse(t);if(!Array.isArray(L))L=[L];L=L.filter(x=>x&&x.text&&(x.who!=='B'||Y)).slice(0,2).map(x=>({cat:(x.who==='B'&&Y)?Y.id:X.id,text:String(x.text).replace(/\s+/g,' ').slice(0,140)}));
     if(!L.length)return null;try{localStorage.setItem(K,n+1)}catch(e){}return L}catch(e){console.warn('AI room',e);return null}}
 function chatTyping(){setTimeout(()=>{chatRefresh();const l=$('#chatlog');if(l&&!l.querySelector('.typing')){l.insertAdjacentHTML('beforeend','<div class="cmsg left typing"><p>...</p></div>');chatScroll()}},60)}
 async function aiReply(v,text){const a=aiCfg();if(!a||!a.key||a.on===false)return null;
