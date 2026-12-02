@@ -2491,55 +2491,58 @@ function talkReply(v,text){
   return out.slice(0,130);
 }
 let talkT=0;
-async function talk(id,text){
+/* ===== chat rooms: one room per pair of 집사 (both 집사 + both 대표 냥이) ===== */
+const pairKey=(a,b)=>a<b?[a,b]:[b,a];
+const dmPath=(o)=>{const[lo,hi]=pairKey(S.me,o);return`users/${lo}/dm/${hi}`};
+function roomMsgs(o){const[lo,hi]=pairKey(S.me,o);const L=[];const dm=((S.users[lo]||{}).dm||{})[hi]||{};for(const[k,m]of Object.entries(dm))if(m&&m.text)L.push(Object.assign({k,src:'dm'},m));
+  for(const c of Object.values(S.cats)){if(!c||!c.chat)continue;let peer=null;if(c.owner===S.me)peer=o;else if(c.owner===o)peer=S.me;else continue;if(o===S.me&&c.owner!==S.me)continue;const ch=c.chat[peer];if(!ch)continue;
+    for(const[k,m]of Object.entries(ch))if(m&&m.text)L.push(Object.assign({k,src:'old',cid:c.id},m,m.t==='c'&&!m.cat?{cat:c.id}:{}))}
+  return L.sort((a,b)=>a.at-b.at)}
+const chatMsgs=(cid,vis)=>{const c=S.cats[cid];if(!c)return[];const o=c.owner===S.me?vis:c.owner;return roomMsgs(o||S.me)};
+const CHAT_MAX=80;
+async function chatTrim(o){const[lo,hi]=pairKey(S.me,o);const dm=((S.users[lo]||{}).dm||{})[hi]||{};const ks=Object.entries(dm).sort((a,b)=>(a[1].at||0)-(b[1].at||0)).map(x=>x[0]);if(ks.length<=CHAT_MAX)return;const up={};ks.slice(0,ks.length-CHAT_MAX).forEach(k=>up[`users/${lo}/dm/${hi}/${k}`]=null);await Store.update(up)}
+function catOfUser(k,prefer){const p=prefer&&S.cats[prefer];if(p&&p.owner===k&&p.status!=='graduated')return p;const u=S.users[k];const m=u&&S.cats[u.main];return m&&m.owner===k?m:(Object.values(S.cats).find(c=>c&&c.owner===k)||null)}
+function roomPeople(o,focus){const oc=catOfUser(o,focus),mc=o===S.me?null:catOfUser(S.me,focus);return{oc,mc}}
+function chatRooms(){const me_=me()||{},set=new Set();for(const hi of Object.keys(me_.dm||{}))set.add(hi);for(const[k,u]of Object.entries(S.users))if(u&&u.dm&&u.dm[S.me])set.add(k);
+  for(const c of Object.values(S.cats)){if(!c||!c.chat)continue;if(c.owner===S.me)Object.keys(c.chat).forEach(v=>set.add(v));else if(c.chat[S.me])set.add(c.owner)}
+  const nw=me_.chatNew||{};const R=[];for(const o of set){if(!S.users[o])continue;const L=roomMsgs(o);if(!L.length)continue;const unread=Object.entries(nw).some(([k,x])=>k==='dm~'+o||(x&&(x.by===o)&&o!==S.me)||(o===S.me&&false));R.push({o,last:L[L.length-1],unread})}
+  return R.sort((a,b)=>b.last.at-a.last.at)}
+const chatUnread=()=>Object.keys((me()||{}).chatNew||{}).length;
+function chatLine(m){const c=m.t==='c'&&S.cats[m.cat];return m.t==='c'?`${c?c.name:'냥이'}: ${m.text}`:`${m.by===S.me?'나':ownerName(m.by)}: ${m.text}`}
+function chatRoomItem(r){const{oc,mc}=roomPeople(r.o);const c=oc||mc;if(!c)return'';const title=r.o===S.me?`${esc(c.name)} <small class="grow">· 내 냥이</small>`:`${esc(ownerName(r.o))}님 <small class="grow">· ${[oc&&oc.name,mc&&mc.name].filter(Boolean).map(esc).join(' · ')}</small>`;
+  return`<button class="item" data-a="chat" data-v="${c.id}" data-k="${esc(r.o)}" style="text-align:left;${r.unread?'background:#f1ecff;border-color:#d9ccff':''}"><div class="thumb" style="width:44px;height:44px;flex-basis:44px">${catSVG(live(c),{still:true})}</div><div class="tx" style="flex:1;min-width:0"><b>${title}${r.unread?' <span class="chip pink">새 대화</span>':''}</b><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">${esc(chatLine(r.last))}</span></div><span class="grow" style="font-size:.75rem">${ago(r.last.at)}</span></button>`}
+function chatLogHTML(o){const L=roomMsgs(o);
+  return L.length?L.map(m=>{const right=m.by===S.me&&m.t!=='c';if(m.t==='c'){const c0=S.cats[m.cat];if(!c0)return'';const mc=live(c0);return`<div class="cmsg left"><div class="cav">${catSVG(mc,{still:true,expr:'happy'})}</div><div><small>${esc(mc.name)} <span class="grow">· ${mc.owner===S.me?'내 냥이':esc(ownerName(mc.owner))+'님 냥이'}</span></small><p>${esc(m.text)}</p></div></div>`}
+    return`<div class="cmsg ${right?'right':'left'}">${right?'':`<div class="cav who">${esc((ownerName(m.by)||'?').slice(0,1))}</div>`}<div>${right?'':`<small>${esc(ownerName(m.by))}</small>`}<p>${esc(m.text)}</p><small class="ct">${ago(m.at)}</small></div></div>`}).join(''):`<p class="grow" style="text-align:center">첫 마디를 건네 보세요!</p>`}
+function chatClearNew(o){const nw=(me()||{}).chatNew||{};const up={};for(const[k,x]of Object.entries(nw)){const c=x&&S.cats[x.cat];if(k==='dm~'+o||(x&&x.by===o&&o!==S.me)||(c&&o===S.me&&c.owner===S.me&&x.by===S.me))up[`users/${S.me}/chatNew/${k}`]=null}if(Object.keys(up).length)Store.update(up)}
+function openChat(cid,vis){const c=S.cats[cid];if(!c)return;const o=vis&&vis!==S.me?vis:(c.owner===S.me?(vis||S.me):c.owner);openRoom(o,cid)}
+function openTalk(id){openChat(id,null)}
+function openRoom(o,focus){const{oc,mc}=roomPeople(o,focus);if(!oc&&!mc)return;S.chatOpen={o,focus:focus||null,n:-1};chatClearNew(o);
+  const P=o===S.me?[oc&&oc.name,ownerName(S.me)]:[oc&&oc.name,mc&&mc.name,ownerName(o),ownerName(S.me)];
+  openSheet(`<div class="row" style="gap:6px;align-items:center"><div class="thumb" style="width:48px;height:48px;flex-basis:48px">${oc?catSVG(live(oc),{still:true}):''}</div>${mc?`<div class="thumb" style="width:40px;height:40px;flex-basis:40px;margin-left:-14px">${catSVG(live(mc),{still:true})}</div>`:''}<div class="tx" style="margin-left:6px"><h2 style="margin:0">${o===S.me?esc((oc||{}).name||'내 냥이'):esc(ownerName(o))+'님과의 대화방'}</h2><span class="grow">참여: ${P.filter(Boolean).map(esc).join(' · ')}</span></div></div>
+  <div class="chatlog" id="chatlog" data-live="1">${chatLogHTML(o)}</div>
+  <div class="ch" style="margin:8px 0">${TALK_QUICK.map(q=>`<button data-a="tquick" data-id="${(oc||mc).id}" data-v="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+  <div class="row" style="margin-top:6px"><input id="tin" maxlength="40" placeholder="냥이·${o===S.me?'':'친구에게 '}하고 싶은 말 (40자까지)" aria-label="메시지" style="flex:1;min-width:0;border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;font-size:16px"><button class="btn" data-a="tsend" data-id="${(oc||mc).id}" data-k="${esc(o)}">보내기</button></div>
+  <p class="grow" style="margin:6px 0 0">냥이 이름을 부르면 그 냥이가 대답해요. 앞에 '냥:'을 붙이면 내 냥이가 직접 말해요.</p>`);chatScroll()}
+function chatScroll(){setTimeout(()=>{const l=$('#chatlog');if(l)l.scrollTop=l.scrollHeight},30)}
+async function talk(id,text,o){
   text=String(text||'').replace(/\s+/g,' ').trim().slice(0,40);if(!text)return null;
   if(now()-talkT<3000){toast('조금 천천히 말해주세요');return null}
-  const v=live(S.cats[id]);if(!v)return null;
-  if(v.status==='runaway'){toast('지금은 가출 중이에요');return null}
-  talkT=now();addBond(id,2);qEvent('talk');dyAdd(id,'talk:'+ownerName(S.me));
-  Store.tx('cats/'+id,c=>{if(!c)return c;norm(c);tick(c,now());bumpTr(c,{talk:1});const nt=ptypeOf(c);if(nt!==c.ptype&&c.ptype){const pn=PT[nt].n;setTimeout(()=>log(`${title(c)}의 성격이 '${pn}'${josa(pn,'으로','로').slice(pn.length)} 바뀌었어요.`),0)}c.ptype=nt;return roundCat(c)});
-  const t0=now();TALK_META={};let rp=null;const useAi=!(v.sleepUntil&&v.sleepUntil>now())&&aiCfg()&&aiCfg().key&&aiCfg().on!==false;
-  const hist=chatMsgs(id,S.me);let L=null;if(useAi){await Store.push(`cats/${id}/chat/${S.me}`,{by:S.me,t:'u',text,at:t0});chatTyping();L=await aiRoom(id,S.me,S.me,text,hist)}
-  if(!useAi)await Store.push(`cats/${id}/chat/${S.me}`,{by:S.me,t:'u',text,at:t0});
-  if(L){await pushCatLines(id,S.me,L);rp=L[0].text}
-  else{rp=talkReply(Object.assign({},v,{_hist:hist}),text);await Store.push(`cats/${id}/chat/${S.me}`,Object.assign({by:'cat',cat:id,t:'c',text:rp,at:t0+1},TALK_META||{}))}
-  if(v.owner!==S.me){await Store.set(`users/${v.owner}/chatNew/${id}~${S.me}`,{at:t0,by:S.me,cat:id,text});await Store.set(`users/${S.me}/chatIdx/${id}`,t0)}
-  chatTrim(id,S.me);return rp;
+  const v0=S.cats[id];if(!v0)return null;o=o||(v0.owner===S.me?S.me:v0.owner);const{oc,mc}=roomPeople(o,id);
+  talkT=now();const t0=now(),hist=roomMsgs(o);
+  // '냥:' → my cat speaks
+  if(/^냥\s*[:：]/.test(text)){const my=mc||(o===S.me?oc:null);const tx=text.replace(/^냥\s*[:：]\s*/,'');if(!my||!tx)return null;await Store.push(dmPath(o),{by:'cat',cat:my.id,t:'c',text:tx,at:t0});if(o!==S.me)await Store.set(`users/${o}/chatNew/dm~${S.me}`,{at:t0,by:S.me,cat:my.id,text:tx});chatTrim(o);return tx}
+  // who is addressed
+  const hitO=oc&&nameHit(oc.name,text),hitM=mc&&nameHit(mc.name,text);const target=hitO&&!hitM?oc:hitM&&!hitO?mc:(hitO&&hitM)?oc:(oc||mc);
+  if(target){addBond(target.id,2);dyAdd(target.id,'talk:'+ownerName(S.me));Store.tx('cats/'+target.id,c=>{if(!c)return c;norm(c);tick(c,now());bumpTr(c,{talk:1});const nt=ptypeOf(c);if(nt!==c.ptype&&c.ptype){const pn=PT[nt].n;setTimeout(()=>log(`${title(c)}의 성격이 '${pn}'${josa(pn,'으로','로').slice(pn.length)} 바뀌었어요.`),0)}c.ptype=nt;return roundCat(c)})}
+  qEvent('talk');
+  await Store.push(dmPath(o),{by:S.me,t:'u',text,at:t0,to:target?target.id:null});if(o!==S.me)await Store.set(`users/${o}/chatNew/dm~${S.me}`,{at:t0,by:S.me,cat:target?target.id:id,text});
+  const a=aiCfg();let L=null;if(a&&a.key&&a.on!==false){chatTyping();L=await aiRoom(o,S.me,text,hist,oc,mc,hitO&&hitM?'AB':target===mc&&mc?'B':'A')}
+  if(!L&&target&&target.status!=='runaway')L=[{cat:target.id,text:talkReply(Object.assign({},live(target),{_hist:hist}),text)}];
+  if(L)await pushCatLines(o,L);chatTrim(o);return L?L[0].text:'';
 }
-function openTalk(id){openChat(id,S.me)}
-const CHAT_MAX=80;
-function chatMsgs(cid,vis){const c=S.cats[cid];return Object.entries(((c&&c.chat)||{})[vis]||{}).map(([k,m])=>Object.assign({k},m)).filter(m=>m&&m.text).sort((a,b)=>a.at-b.at)}
-async function chatTrim(cid,vis){const L=chatMsgs(cid,vis);if(L.length<=CHAT_MAX)return;const up={};L.slice(0,L.length-CHAT_MAX).forEach(m=>up[`cats/${cid}/chat/${vis}/${m.k}`]=null);await Store.update(up)}
-function chatRooms(){const R=[];for(const c of myCats())for(const vis of Object.keys(c.chat||{})){if(vis===S.me)continue;const L=chatMsgs(c.id,vis);if(L.length)R.push({cid:c.id,vis,last:L[L.length-1]})}
-  for(const cid of Object.keys((me()||{}).chatIdx||{})){const c=S.cats[cid];if(!c||c.owner===S.me)continue;const L=chatMsgs(cid,S.me);if(L.length)R.push({cid,vis:S.me,last:L[L.length-1]})}
-  for(const c of myCats()){const L=chatMsgs(c.id,S.me);if(L.length)R.push({cid:c.id,vis:S.me,last:L[L.length-1]})}
-  const nw=(me()||{}).chatNew||{};R.forEach(r=>r.unread=!!nw[r.cid+'~'+r.vis]);return R.sort((a,b)=>b.last.at-a.last.at)}
-const chatUnread=()=>Object.keys((me()||{}).chatNew||{}).length;
-function chatRoomItem(r){const c=S.cats[r.cid];if(!c)return'';const mineCat=c.owner===S.me,who=mineCat?(r.vis===S.me?'나':ownerName(r.vis)+'님'):ownerName(c.owner)+'님 냥이';const lt=r.last.t==='c'?`${c.name}: ${r.last.text}`:r.last.t==='o'?`${ownerName(r.last.by)}: ${r.last.text}`:`${r.last.by===S.me?'나':ownerName(r.last.by)}: ${r.last.text}`;
-  return`<button class="item" data-a="chat" data-v="${r.cid}" data-k="${esc(r.vis)}" style="text-align:left;${r.unread?'background:#f1ecff;border-color:#d9ccff':''}"><div class="thumb" style="width:44px;height:44px;flex-basis:44px">${catSVG(live(c),{still:true})}</div><div class="tx" style="flex:1;min-width:0"><b>${esc(c.name)} <small class="grow">· ${esc(who)}</small>${r.unread?' <span class="chip pink">새 대화</span>':''}</b><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">${esc(lt)}</span></div><span class="grow" style="font-size:.75rem">${ago(r.last.at)}</span></button>`}
-function chatLogHTML(cid,vis){const c=S.cats[cid];if(!c)return'';const L=chatMsgs(cid,vis);const lc=live(c);
-  return L.length?L.map(m=>{const right=m.by===S.me;if(m.t==='c'){const mc=m.cat&&S.cats[m.cat]?live(S.cats[m.cat]):lc;return`<div class="cmsg left"><div class="cav">${catSVG(mc,{still:true,expr:'happy'})}</div><div><small>${esc(mc.name)}${mc.id!==c.id?` <span class="grow">· ${esc(ownerName(mc.owner))}님 냥이</span>`:''}</small><p>${esc(m.text)}</p></div></div>`}
-    return`<div class="cmsg ${right?'right':'left'}">${right?'':`<div class="cav who">${esc((ownerName(m.by)||'?').slice(0,1))}</div>`}<div>${right?'':`<small>${esc(ownerName(m.by))}${m.t==='o'?' (집사)':''}</small>`}<p>${esc(m.text)}</p><small class="ct">${ago(m.at)}</small></div></div>`}).join(''):`<p class="grow" style="text-align:center">${c.owner===S.me&&vis===S.me?'내 냥이에게 말을 걸어 보세요!':'첫 마디를 건네 보세요!'}</p>`}
-function openChat(cid,vis){const c=S.cats[cid];if(!c)return;vis=vis||S.me;const isVis=vis===S.me,mineCat=c.owner===S.me;S.chatOpen={cid,vis,n:-1};
-  if(((me()||{}).chatNew||{})[cid+'~'+vis])Store.set(`users/${S.me}/chatNew/${cid}~${vis}`,null);
-  openSheet(`<div class="row" style="gap:10px;align-items:center"><div class="thumb" style="width:52px;height:52px;flex-basis:52px">${catSVG(live(c),{still:true})}</div><div class="tx"><h2 style="margin:0">${esc(c.name)}</h2><span class="grow">${(()=>{const[X,Y]=roomCats(cid,vis);const P=[X&&X.name,Y&&Y.name,ownerName(X.owner),vis!==X.owner?ownerName(vis):null].filter(Boolean);return mineCat&&isVis?'내 냥이와의 대화':'참여: '+P.map(esc).join(' · ')})()}</span></div></div>
-  <div class="chatlog" id="chatlog" data-live="1">${chatLogHTML(cid,vis)}</div>
-  ${isVis?`<div class="ch" style="margin:8px 0">${TALK_QUICK.map(q=>`<button data-a="tquick" data-id="${cid}" data-v="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:''}
-  <div class="row" style="margin-top:6px"><input id="tin" maxlength="40" placeholder="${isVis?'냥이에게 하고 싶은 말':esc(ownerName(vis))+'님에게 답장'} (40자까지)" aria-label="메시지" style="flex:1;min-width:0;border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;font-size:16px"><button class="btn" data-a="tsend" data-id="${cid}" data-k="${esc(vis)}">보내기</button></div>
-  ${isVis?`<p class="grow" style="margin:6px 0 0">${mineCat?'':`${esc(ownerName(c.owner))}님도 이 대화를 볼 수 있고 답장할 수 있어요.`}</p>`:`<p class="grow" style="margin:6px 0 0">집사로서 답장해요. 냥이 대신 말하고 싶으면 앞에 '냥:'을 붙여 보세요.</p>`}`);
-  chatScroll();}
-function chatScroll(){setTimeout(()=>{const l=$('#chatlog');if(l)l.scrollTop=l.scrollHeight},30)}
-async function talkUI(id,text,vis){
-  const said=String(text||'').replace(/\s+/g,' ').trim().slice(0,40);if(!said)return;vis=vis||S.me;const c=S.cats[id];if(!c)return;
-  if(vis===S.me){const r=await talk(id,said);if(r==null)return}
-  else{if(c.owner!==S.me)return;const asCat=/^냥\s*[:：]/.test(said),tx=asCat?said.replace(/^냥\s*[:：]\s*/,''):said;if(!tx)return;const t0=now(),hist=chatMsgs(id,vis);await Store.push(`cats/${id}/chat/${vis}`,Object.assign({by:asCat?'cat':S.me,t:asCat?'c':'o',text:tx,at:t0},asCat?{cat:id}:{}));await Store.set(`users/${vis}/chatNew/${id}~${vis}`,{at:t0,by:S.me,cat:id,text:tx,o:1});
-    if(!asCat){const a=aiCfg();let L=null;if(a&&a.key&&a.on!==false){chatTyping();L=await aiRoom(id,vis,S.me,tx,hist)}
-      if(!L&&c.name&&tx.includes(c.name)){L=[{cat:id,text:talkReply(Object.assign({},live(c),{_hist:hist}),tx)}]}
-      if(L)await pushCatLines(id,vis,L)}
-    chatTrim(id,vis)}
-  const i=$('#tin');if(i){i.value='';i.focus()}setTimeout(chatRefresh,120);
-}
-function chatRefresh(){const o=S.chatOpen,l=$('#chatlog');if(!o||!l){S.chatOpen=null;return}const n=chatMsgs(o.cid,o.vis).length;if(n!==o.n){o.n=n;l.innerHTML=chatLogHTML(o.cid,o.vis);chatScroll();if(((me()||{}).chatNew||{})[o.cid+'~'+o.vis])Store.set(`users/${S.me}/chatNew/${o.cid}~${o.vis}`,null)}}
+async function talkUI(id,text,o){const said=String(text||'').replace(/\s+/g,' ').trim().slice(0,40);if(!said)return;await talk(id,said,o||(S.chatOpen&&S.chatOpen.o));const i=$('#tin');if(i){i.value='';i.focus()}setTimeout(chatRefresh,120)}
+function chatRefresh(){const o=S.chatOpen,l=$('#chatlog');if(!o||!l){S.chatOpen=null;return}const n=roomMsgs(o.o).length;if(n!==o.n){o.n=n;l.innerHTML=chatLogHTML(o.o);chatScroll();chatClearNew(o.o)}}
 setInterval(chatRefresh,1500);
 
 /* ================= cat AI chat (Gemini) ================= */
@@ -2573,20 +2576,20 @@ function roomCats(cid,vis){const X=S.cats[cid];if(!X)return[null,null];const vu=
 function catBrief(v){const pt=PT[ptypeOf(v)]||{n:'새침데기'},T=tasteOf(v),d=(v.dy||{})[kstDay()]||{},sp=v.spouse&&S.cats[v.spouse];
   const ev=Object.keys(d).map(k=>k.startsWith('fish:')&&FMAP[k.slice(5)]?`${FMAP[k.slice(5)].n} 낚음`:k.startsWith('bug:')&&BMAP[k.slice(4)]?`${BMAP[k.slice(4)].n} 채집`:{shark:'상어에게 물림',sting:'말벌에 쏘임',fs:'패션쇼 출전',wed:'결혼식 참석',grew:'성장함'}[k]).filter(Boolean);
   return`${v.name}(${v.look.gender==='f'?'암컷':'수컷'}, 성격 ${pt.n}, ${stageName(v)}, Lv.${v.lv}, 집사 ${ownerName(v.owner)}, 기분 ${Math.round(v.st.mood)}/100, 배부름 ${Math.round(v.st.hunger)}/100${v.sick?', 아픔':''}, 좋아하는 간식 ${ITEMS[T.fav].n}${sp?`, 배우자 ${sp.name}`:''}${tricksOf(v).length?`, 재주 ${tricksOf(v).map(x=>x[1]).join('·')}`:''}, 오늘: ${ev.length?ev.join(', '):'평범한 하루'})`}
-async function aiRoom(cid,vis,spk,text,hist){const a=aiCfg();if(!a||!a.key||a.on===false)return null;
+async function aiRoom(o,spk,text,hist,X0,Y0,tgt0){const vis=o;const a=aiCfg();if(!a||!a.key||a.on===false)return null;
   const D=kstDay(),K='nyang-ai-'+S.me+'-'+D;let n=0;try{n=+localStorage.getItem(K)||0}catch(e){}if(n>=AI_DAY)return null;
-  const[X0,Y0]=roomCats(cid,vis);if(!X0)return null;const X=live(X0),Y=Y0?live(Y0):null;if(X.sleepUntil&&X.sleepUntil>now()&&!Y)return null;
+  if(!X0&&Y0){X0=Y0;Y0=null}if(!X0)return null;const X=live(X0),Y=Y0?live(Y0):null;if(X.sleepUntil&&X.sleepUntil>now()&&!Y)return null;
   const who=k=>`${ownerName(k)}(사람${k===X.owner?`, ${X.name}의 집사`:Y&&k===Y.owner?`, ${Y.name}의 집사`:''})`;
   const tr=(hist||[]).slice(-20).map(m=>m.t==='c'?`${(S.cats[m.cat]||X).name}(고양이): ${m.text}`:`${who(m.by)}: ${m.text}`).join('\n');
   const H=new Date(now()+9*HOUR),wx=({sun:'맑음',cloud:'흐림',rain:'비',snow:'눈',wind:'바람'})[wxOf(kstDay())]||'보통';
   const sys=`너는 친구들끼리 하는 고양이 키우기 게임 '냥이마을'의 채팅방에서 고양이들의 대사를 쓰는 작가야.
 채팅방 참여자:
 - 고양이 A: ${catBrief(X)}${X.sleepUntil&&X.sleepUntil>now()?' (지금 자는 중이라 잠꼬대만 함)':''}
-${Y?`- 고양이 B: ${catBrief(Y)}${Y.sleepUntil&&Y.sleepUntil>now()?' (지금 자는 중이라 잠꼬대만 함)':''}\n`:''}- 사람: ${ownerName(X.owner)}(A의 집사)${vis!==X.owner?`, ${ownerName(vis)}(${Y?'B의 집사':'손님'})`:''}
+${Y?`- 고양이 B: ${catBrief(Y)}${Y.sleepUntil&&Y.sleepUntil>now()?' (지금 자는 중이라 잠꼬대만 함)':''}\n`:''}- 사람: ${ownerName(X.owner)}(A의 집사)${Y&&Y.owner!==X.owner?`, ${ownerName(Y.owner)}(B의 집사)`:''}
 지금은 ${H.getUTCMonth()+1}월 ${H.getUTCDate()}일 ${H.getUTCHours()}시, 날씨 ${wx}.
 규칙: 고양이 대사만 써. 사람 대사는 절대 쓰지 마. A는 ${X.name}, ${Y?`B는 ${Y.name}이야. `:''}각 고양이는 자기 자신이고, 자기 이름이 불리면 '나'로 받아들여 대답해. 다른 고양이와 헷갈리지 마. 한국어로, 각 대사는 1~2문장(최대 60자), 냥체('냥','옹','다냥')를 자연스럽게, 각자 성격에 맞는 말투로. 대화 흐름과 방금 한 말의 내용에 구체적으로 반응해. 사람들끼리 나누는 말에도 고양이답게 끼어들어 반응해. 보통 한 마리가 대답하고, ${Y?'다른 고양이도 할 말이 있으면 가끔 이어서 한마디 해(최대 2개).':'A만 대답해.'} 괄호로 짧은 행동을 넣어도 돼. 이모지는 거의 쓰지 마. 고양이는 AI가 아니야.
 출력: JSON 배열만. 예: [{"who":"A","text":"..."}${Y?',{"who":"B","text":"..."}':''}]`;
-  const hitA=nameHit(X.name,text),hitB=Y&&nameHit(Y.name,text);const tgt=hitB&&!hitA?'B':hitA&&!hitB?'A':hitA&&hitB?'AB':(Y&&spk===Y.owner&&spk!==vis?'B':'A');
+  const hitA=nameHit(X.name,text),hitB=Y&&nameHit(Y.name,text);const tgt=hitB&&!hitA?'B':hitA&&!hitB?'A':hitA&&hitB?'AB':(tgt0==='B'&&Y?'B':'A');
   const chime=tgt!=='AB'&&Y&&Math.random()<.35;const oth=tgt==='B'?X:Y;
   const tgtLine=(tgt==='AB'?`이번 말은 ${X.name}(A)와 ${Y.name}(B) 둘 다 부른 말이니 둘 다 대답해.`:tgt==='B'?`이번 말은 ${Y.name}(B)에게 한 말이니 반드시 B가 먼저 대답해.`:`이번 말은 ${X.name}(A)에게 한 말이니 반드시 A가 먼저 대답해.`)+(tgt==='AB'||!Y?'':chime?` ${oth.name}(${tgt==='B'?'A':'B'})는 이번 말을 들은 구경꾼이야. 질문에 대신 대답하지 말고, 구경꾼 입장에서 짧게 한마디만 끼어들어(예: 질투, 맞장구, 놀림, '나한텐 왜 안 물어봐냥?').`:` ${oth.name}(${tgt==='B'?'A':'B'})는 이번엔 대답하지 마.`);
   const user=`${tr?`[지금까지의 대화]\n${tr}\n\n`:''}[방금 온 말]\n${who(spk)}: ${text}\n\n${tgtLine} 이어질 고양이 대사를 JSON으로 써줘.`;
@@ -2596,7 +2599,7 @@ ${Y?`- 고양이 B: ${catBrief(Y)}${Y.sleepUntil&&Y.sleepUntil>now()?' (지금 �
     let t=((j.candidates||[])[0]||{}).content;t=t&&(t.parts||[]).map(p=>p.text||'').join('').trim();t=t.replace(/^```(json)?|```$/g,'').trim();
     let L=JSON.parse(t);if(!Array.isArray(L))L=[L];L=L.filter(x=>x&&x.text&&(x.who!=='B'||Y)&&(tgt==='AB'||chime||x.who===tgt)).slice(0,2).map(x=>({cat:(x.who==='B'&&Y)?Y.id:X.id,text:String(x.text).replace(/\s+/g,' ').slice(0,140)}));
     if(!L.length)return null;try{localStorage.setItem(K,n+1)}catch(e){}return L}catch(e){console.warn('AI room',e);return null}}
-async function pushCatLines(cid,vis,L){for(const[i,x]of L.entries()){if(i){chatTyping();await new Promise(r=>setTimeout(r,1300+Math.random()*1400))}await Store.push(`cats/${cid}/chat/${vis}`,{by:'cat',cat:x.cat,t:'c',text:x.text,at:now(),ai:1});setTimeout(chatRefresh,60)}}
+async function pushCatLines(o,L){for(const[i,x]of L.entries()){if(i){chatTyping();await new Promise(r=>setTimeout(r,1300+Math.random()*1400))}await Store.push(dmPath(o),{by:'cat',cat:x.cat,t:'c',text:x.text,at:now(),ai:1});setTimeout(chatRefresh,60)}}
 function chatTyping(){setTimeout(()=>{chatRefresh();const l=$('#chatlog');if(l&&!l.querySelector('.typing')){l.insertAdjacentHTML('beforeend','<div class="cmsg left typing"><p>...</p></div>');chatScroll()}},60)}
 async function aiReply(v,text){const a=aiCfg();if(!a||!a.key||a.on===false)return null;
   const D=kstDay(),K='nyang-ai-'+S.me+'-'+D;let n=0;try{n=+localStorage.getItem(K)||0}catch(e){}if(n>=AI_DAY)return null;
@@ -4273,7 +4276,7 @@ document.addEventListener('click',async e=>{
     case'dflower':{closeDeskMenu();const id2=el.dataset.id;await giveFlower(id2,v);deskSay(id2,pick(['꽃이다냥! 고마워♡','향기 좋다옹','나 인기 많아지겠다냥']),3000);break}
     case'dact':{closeDeskMenu();const s2=DS[el.dataset.id];if(!s2)break;if(s2.sleep){deskSay(el.dataset.id,sleepLine(live(S.cats[el.dataset.id])||{}),2400);break}deskDo(el.dataset.id,v);if(s2.mine)Store.set('cats/'+el.dataset.id+'/act',{k:v,at:now(),dev:DEV});if(s2.mine&&S.cats[el.dataset.id])catTx(el.dataset.id,c=>{bumpTr(c,v==='angry'?{anger:1}:{trick:1})});break}
     case'talk':openTalk(v);break;
-    case'tquick':talkUI(el.dataset.id,v,S.me);break;
+    case'tquick':talkUI(el.dataset.id,v,S.chatOpen&&S.chatOpen.o);break;
     case'tsend':talkUI(el.dataset.id,($('#tin')||{}).value,el.dataset.k);break;
     case'chat':openChat(v,el.dataset.k);break;
     case'dtalk':{closeDeskMenu();const r=await talk(el.dataset.id,v);if(r==null)break;const m=activeCat();if(m)deskSay(m.id,v,2600);setTimeout(()=>deskSay(el.dataset.id,r,4500),1200);break}
