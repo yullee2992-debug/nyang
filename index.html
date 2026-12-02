@@ -3142,7 +3142,7 @@ async function wedGift(wid,amt){
   await Store.tx(`cats/${wid}/wedding/guests/${S.me}`,g=>{g=g||{at:now()};g.gift=(g.gift||0)+amt;g.pot=(g.pot||0)+amt;return g});
   toast(`축의금 ${amt}코인을 냈어요. 결혼식이 끝나면 신랑·신부에게 반씩 전달돼요`);
 }
-function wedPot(w){const G=(w.guests||{});const tot=Object.values(G).reduce((s,g)=>s+((g&&g.pot)||0),0);const hs=wedHosts(w);const n=Math.max(1,hs.length);const each=Math.ceil(tot/n);return{tot,each,bonus:each*n-tot,hs}}
+function wedPot(w){const G=(w.guests||{});let tot=Object.values(G).reduce((s,g)=>s+((g&&g.pot)||0),0);if(!tot&&(w.start||0)<Date.parse('2026-12-02T10:20:00+09:00'))tot=Object.values(G).reduce((s,g)=>s+((g&&g.gift)||0),0);const hs=wedHosts(w);const n=Math.max(1,hs.length);const each=Math.ceil(tot/n);return{tot,each,bonus:each*n-tot,hs}}
 async function wedPotClaim(wid){const w=wedById(wid);if(!w||wedPhase(w)!=='done')return toast('결혼식이 끝나면 받을 수 있어요');const P=wedPot(w);if(!P.hs.includes(S.me))return;if(!P.tot)return toast('받을 축의금이 없어요');
   let ok=false;await Store.tx(`cats/${wid}/wedding/paid/${S.me}`,x=>{if(x){ok=false;return}ok=true;return{at:now(),c:P.each}});if(!ok)return toast('이미 받았어요');
   const mine=P.hs.length>1?P.each:P.tot;await addCoins(mine);
