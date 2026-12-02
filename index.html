@@ -2920,25 +2920,29 @@ function openMailbox(){
 /* ================= village notice board ================= */
 function vLeaderKey(){const v=myV();if(v===DEFAULT_V)return S.users['율']?'율':null;const e=Object.entries(S.users).find(([k,u])=>u&&u.village===v&&u.vowner);return e?e[0]:null}
 const isLeader=()=>vLeaderKey()===S.me;
-function vNotice(){const k=vLeaderKey();const n=k&&S.users[k]&&S.users[k].notice;return n&&n.text?Object.assign({by:k},n):null}
-function noticeNew(){const n=vNotice(),u=me();return!!(n&&u&&(u.noticeSeen||0)<n.at&&n.by!==S.me)}
+function vNotices(){const k=vLeaderKey();const u=k&&S.users[k];if(!u)return[];const L=Object.entries(u.notices||{}).filter(([i,n])=>n&&n.text).map(([i,n])=>Object.assign({id:i,by:k},n));if(u.notice&&u.notice.text)L.push(Object.assign({id:'legacy',by:k},u.notice));return L.sort((a,b)=>(b.at||0)-(a.at||0))}
+function vNotice(){return vNotices()[0]||null}
+function noticeNew(){const L=vNotices(),u=me();return!!(u&&L.some(n=>(u.noticeSeen||0)<(n.at||0)&&n.by!==S.me))}
 const BOARD_SVG=`<svg viewBox="0 0 80 84"><rect x="14" y="40" width="6" height="42" rx="2" fill="#8a6a48"/><rect x="60" y="40" width="6" height="42" rx="2" fill="#8a6a48"/><rect x="4" y="6" width="72" height="50" rx="6" fill="#c9a37a" stroke="#8a6a48" stroke-width="3"/><rect x="10" y="12" width="60" height="38" rx="3" fill="#fffaf0"/><path d="M16 22 h40 M16 30 h48 M16 38 h34" stroke="#d6c4a6" stroke-width="3" stroke-linecap="round"/><circle cx="62" cy="40" r="4" fill="#e2453c"/><path d="M26 6 l14 -6 14 6" stroke="#8a6a48" stroke-width="3" fill="none"/></svg>`;
 function boardHTML(){return`<button class="nboard" data-a="notice" aria-label="마을 알림판${noticeNew()?' (새 공지)':''}">${BOARD_SVG}${noticeNew()?'<span class="ex">!</span>':''}</button>`}
 function openNotice(edit){
-  const n=vNotice(),lead=vLeaderKey(),L=isLeader();
-  if(n&&!L)Store.set(`users/${S.me}/noticeSeen`,n.at);
-  if(L&&(edit||!n)){openSheet(`<h2>${esc(vName())} 알림판 ${n?'수정':'쓰기'}</h2><p class="lead">마을장만 쓸 수 있어요. 올리면 광장 알림판에 느낌표가 떠서 주민들이 확인할 수 있어요.</p>
-    <input id="ntit" maxlength="24" value="${esc((n&&n.title)||'')}" placeholder="제목 (24자까지)" aria-label="공지 제목" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px">
-    <textarea id="ntxt" maxlength="400" rows="7" aria-label="공지 내용" placeholder="공지 내용 (400자까지)" style="width:100%;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;font-family:var(--body);font-size:16px;resize:vertical">${esc((n&&n.text)||'')}</textarea>
-    <div class="row" style="margin-top:10px;gap:8px"><button class="btn" style="flex:1" data-a="nsave">알림판에 올리기</button>${n?'<button class="btn ghost" style="flex:1" data-a="ndel">공지 내리기</button>':''}</div>`);return}
-  openSheet(`<h2>${esc(vName())} 알림판</h2>${n?`<div class="notice"><b style="font-family:var(--display);font-weight:400;font-size:1.2rem;display:block;margin-bottom:6px">${esc(n.title||'마을 공지')}</b>${esc(n.text)}</div><p class="grow" style="margin-top:8px">마을장 ${esc(ownerName(n.by))} · ${ago(n.at)}</p>`:`<div class="empty">아직 공지가 없어요.${lead?`<br>마을장은 ${esc(ownerName(lead))}님이에요.`:''}</div>`}${L?'<button class="btn block" style="margin-top:10px" data-a="nedit">공지 수정하기</button>':''}`);
+  const L=vNotices(),lead=vLeaderKey(),ld=isLeader();
+  if(L.length&&!ld)Store.set(`users/${S.me}/noticeSeen`,Math.max(...L.map(n=>n.at||0)));
+  if(ld&&edit){const n=edit==='new'?null:L.find(x=>x.id===edit);openSheet(`<h2>${n?'공지 수정':'새 공지 쓰기'}</h2><p class="lead">마을장만 쓸 수 있어요. 올리면 광장 알림판에 느낌표가 떠요.</p>
+    <input id="ntit" maxlength="24" value="${esc((n&&n.title)||'')}" placeholder="제목 (24자까지)" aria-label="공지 제목" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:16px">
+    <textarea id="ntxt" maxlength="400" rows="8" aria-label="공지 내용" placeholder="공지 내용 (400자까지)" style="width:100%;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;font-family:var(--body);font-size:16px;resize:vertical">${esc((n&&n.text)||'')}</textarea>
+    <div class="row" style="margin-top:10px;gap:8px"><button class="btn ghost" style="flex:1" data-a="notice">취소</button><button class="btn" style="flex:2" data-a="nsave" data-v="${n?n.id:'new'}">${n?'수정하기':'알림판에 올리기'}</button></div>`);return}
+  openSheet(`<h2>${esc(vName())} 알림판</h2>${ld?'<button class="btn block" style="margin-bottom:10px" data-a="nedit" data-v="new">+ 새 공지 쓰기</button>':''}
+  ${L.length?L.map(n=>`<div class="notice" style="margin-bottom:10px"><b style="font-family:var(--display);font-weight:400;font-size:1.15rem;display:block;margin-bottom:6px">${esc(n.title||'마을 공지')}</b>${esc(n.text)}<div class="row" style="margin-top:8px;align-items:center;gap:6px;white-space:normal"><span class="grow" style="flex:1;font-size:.8rem">마을장 ${esc(ownerName(n.by))} · ${ago(n.at)}${n.up?' (수정됨)':''}</span>${ld?`<button class="btn small ghost" data-a="nedit" data-v="${n.id}">수정</button><button class="btn small ghost" data-a="ndel" data-v="${n.id}">삭제</button>`:''}</div></div>`).join(''):`<div class="empty">아직 공지가 없어요.${lead?`<br>마을장은 ${esc(ownerName(lead))}님이에요.`:''}</div>`}`);
 }
-async function saveNotice(){
+async function saveNotice(id){
   if(!isLeader())return toast('마을장만 공지를 쓸 수 있어요');
-  const title=String(($('#ntit')||{}).value||'').trim().slice(0,24),text=String(($('#ntxt')||{}).value||'').trim().slice(0,400);if(!text)return toast('공지 내용을 적어주세요');
-  await Store.set(`users/${S.me}/notice`,{title:title||'마을 공지',text,at:now()});
-  log(`마을장 ${ownerName(S.me)}님이 알림판에 새 공지를 올렸어요: "${title||'마을 공지'}"`);closeSheet();toast('알림판에 공지를 올렸어요');
+  const title=String(($('#ntit')||{}).value||'').trim().slice(0,24)||'마을 공지',text=String(($('#ntxt')||{}).value||'').trim().slice(0,400);if(!text)return toast('공지 내용을 적어주세요');
+  if(id&&id!=='new'){const old=vNotices().find(x=>x.id===id);if(id==='legacy'){await Store.set(`users/${S.me}/notice`,null);await Store.push(`users/${S.me}/notices`,{title,text,at:(old&&old.at)||now(),up:now()})}else await Store.update({[`users/${S.me}/notices/${id}/title`]:title,[`users/${S.me}/notices/${id}/text`]:text,[`users/${S.me}/notices/${id}/up`]:now()});toast('공지를 수정했어요')}
+  else{await Store.push(`users/${S.me}/notices`,{title,text,at:now()});log(`마을장 ${ownerName(S.me)}님이 알림판에 새 공지를 올렸어요: "${title}"`);toast('알림판에 공지를 올렸어요')}
+  setTimeout(()=>openNotice(false),150);
 }
+async function delNotice(id){if(!isLeader())return;await Store.set(id==='legacy'?`users/${S.me}/notice`:`users/${S.me}/notices/${id}`,null);toast('공지를 삭제했어요');setTimeout(()=>openNotice(false),150)}
 
 /* ================= roster ================= */
 function rosterHTML(){
@@ -4320,9 +4324,9 @@ document.addEventListener('click',async e=>{
     case'mdel':await Store.set(`users/${S.me}/secret/${v}`,null);setTimeout(openMailbox,150);break;
     case'mdelall':await Store.set(`users/${S.me}/secret`,null);setTimeout(openMailbox,150);break;
     case'notice':openNotice(false);break;
-    case'nedit':openNotice(true);break;
-    case'nsave':await saveNotice();break;
-    case'ndel':if(isLeader()){await Store.set(`users/${S.me}/notice`,null);closeSheet();toast('공지를 내렸어요')}break;
+    case'nedit':openNotice(v||'new');break;
+    case'nsave':await saveNotice(v);break;
+    case'ndel':await delNotice(v);break;
     case'buyset':await buySet(v);break;
     case'wearset':await wearSet(v);break;
     case'biscuit':await eatBiscuit();break;
