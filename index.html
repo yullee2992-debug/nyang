@@ -2501,7 +2501,7 @@ async function talk(id,text){
   const t0=now();TALK_META={};let rp=null;const useAi=!(v.sleepUntil&&v.sleepUntil>now())&&aiCfg()&&aiCfg().key&&aiCfg().on!==false;
   const hist=chatMsgs(id,S.me);let L=null;if(useAi){await Store.push(`cats/${id}/chat/${S.me}`,{by:S.me,t:'u',text,at:t0});chatTyping();L=await aiRoom(id,S.me,S.me,text,hist)}
   if(!useAi)await Store.push(`cats/${id}/chat/${S.me}`,{by:S.me,t:'u',text,at:t0});
-  if(L){for(const[i,x]of L.entries())await Store.push(`cats/${id}/chat/${S.me}`,{by:'cat',cat:x.cat,t:'c',text:x.text,at:t0+1+i,ai:1});rp=L[0].text}
+  if(L){await pushCatLines(id,S.me,L);rp=L[0].text}
   else{rp=talkReply(Object.assign({},v,{_hist:hist}),text);await Store.push(`cats/${id}/chat/${S.me}`,Object.assign({by:'cat',cat:id,t:'c',text:rp,at:t0+1},TALK_META||{}))}
   if(v.owner!==S.me){await Store.set(`users/${v.owner}/chatNew/${id}~${S.me}`,{at:t0,by:S.me,cat:id,text});await Store.set(`users/${S.me}/chatIdx/${id}`,t0)}
   chatTrim(id,S.me);return rp;
@@ -2535,7 +2535,7 @@ async function talkUI(id,text,vis){
   else{if(c.owner!==S.me)return;const asCat=/^냥\s*[:：]/.test(said),tx=asCat?said.replace(/^냥\s*[:：]\s*/,''):said;if(!tx)return;const t0=now(),hist=chatMsgs(id,vis);await Store.push(`cats/${id}/chat/${vis}`,Object.assign({by:asCat?'cat':S.me,t:asCat?'c':'o',text:tx,at:t0},asCat?{cat:id}:{}));await Store.set(`users/${vis}/chatNew/${id}~${vis}`,{at:t0,by:S.me,cat:id,text:tx,o:1});
     if(!asCat){const a=aiCfg();let L=null;if(a&&a.key&&a.on!==false){chatTyping();L=await aiRoom(id,vis,S.me,tx,hist)}
       if(!L&&c.name&&tx.includes(c.name)){L=[{cat:id,text:talkReply(Object.assign({},live(c),{_hist:hist}),tx)}]}
-      if(L)for(const[i,x]of L.entries())await Store.push(`cats/${id}/chat/${vis}`,{by:'cat',cat:x.cat,t:'c',text:x.text,at:t0+1+i,ai:1})}
+      if(L)await pushCatLines(id,vis,L)}
     chatTrim(id,vis)}
   const i=$('#tin');if(i){i.value='';i.focus()}setTimeout(chatRefresh,120);
 }
@@ -2596,6 +2596,7 @@ ${Y?`- 고양이 B: ${catBrief(Y)}${Y.sleepUntil&&Y.sleepUntil>now()?' (지금 �
     let t=((j.candidates||[])[0]||{}).content;t=t&&(t.parts||[]).map(p=>p.text||'').join('').trim();t=t.replace(/^```(json)?|```$/g,'').trim();
     let L=JSON.parse(t);if(!Array.isArray(L))L=[L];L=L.filter(x=>x&&x.text&&(x.who!=='B'||Y)&&(tgt==='AB'||chime||x.who===tgt)).slice(0,2).map(x=>({cat:(x.who==='B'&&Y)?Y.id:X.id,text:String(x.text).replace(/\s+/g,' ').slice(0,140)}));
     if(!L.length)return null;try{localStorage.setItem(K,n+1)}catch(e){}return L}catch(e){console.warn('AI room',e);return null}}
+async function pushCatLines(cid,vis,L){for(const[i,x]of L.entries()){if(i){chatTyping();await new Promise(r=>setTimeout(r,1300+Math.random()*1400))}await Store.push(`cats/${cid}/chat/${vis}`,{by:'cat',cat:x.cat,t:'c',text:x.text,at:now(),ai:1});setTimeout(chatRefresh,60)}}
 function chatTyping(){setTimeout(()=>{chatRefresh();const l=$('#chatlog');if(l&&!l.querySelector('.typing')){l.insertAdjacentHTML('beforeend','<div class="cmsg left typing"><p>...</p></div>');chatScroll()}},60)}
 async function aiReply(v,text){const a=aiCfg();if(!a||!a.key||a.on===false)return null;
   const D=kstDay(),K='nyang-ai-'+S.me+'-'+D;let n=0;try{n=+localStorage.getItem(K)||0}catch(e){}if(n>=AI_DAY)return null;
