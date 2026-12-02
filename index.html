@@ -2568,6 +2568,7 @@ function aiPersona(v){const isOwn=v.owner===S.me,U=isOwn?'집사':ownerName(S.me
 - ${isOwn?'집사와는 가족이야.':`${U}와의 친밀도: ${b.name}.`} 좋아하는 간식: ${ITEMS[T.fav].n}, 싫어하는 간식: ${ITEMS[T.hate].n}.${sp?` 배우자: ${sp.name}.`:''}${tricksOf(v).length?` 할 줄 아는 재주: ${tricksOf(v).map(x=>x[1]).join(', ')}.`:''}
 - 오늘 있었던 일: ${ev.length?ev.join(', '):'특별한 일 없음'}. 지금은 ${H.getUTCMonth()+1}월 ${H.getUTCDate()}일 ${H.getUTCHours()}시, 날씨 ${({sun:'맑음',cloud:'흐림',rain:'비',snow:'눈',wind:'바람'})[wxOf(kstDay())]||'보통'}.
 규칙: 반드시 한국어로, 고양이답게 1~2문장(최대 60자)으로 짧게 답해. 말끝에 '냥', '옹', '다냥' 같은 냥체를 자연스럽게 섞어. 성격에 맞는 말투를 지켜. 이전 대화 흐름을 이어서 답하고, 상대가 한 말의 내용에 구체적으로 반응해. 가끔 괄호로 짧은 행동을 넣어도 돼. 이모지는 거의 쓰지 마. 너는 AI가 아니라 고양이야. 사람이나 게임 밖 현실의 민감한 주제는 고양이답게 귀엽게 넘겨.`}
+function nameHit(nm,t){if(!nm||!t)return false;if(t.includes(nm))return true;if(nm.length>=2&&/이$/.test(nm)){const st=nm.slice(0,-1);return new RegExp(st+'(아|야|이|가|는|도|랑|한테|씨)').test(t)}return new RegExp(nm+'(아|야)').test(t)}
 function roomCats(cid,vis){const X=S.cats[cid];if(!X)return[null,null];const vu=S.users[vis];const Y=vis!==X.owner&&vu&&S.cats[vu.main]&&S.cats[vu.main].owner===vis&&vu.main!==cid?S.cats[vu.main]:null;return[X,Y]}
 function catBrief(v){const pt=PT[ptypeOf(v)]||{n:'새침데기'},T=tasteOf(v),d=(v.dy||{})[kstDay()]||{},sp=v.spouse&&S.cats[v.spouse];
   const ev=Object.keys(d).map(k=>k.startsWith('fish:')&&FMAP[k.slice(5)]?`${FMAP[k.slice(5)].n} 낚음`:k.startsWith('bug:')&&BMAP[k.slice(4)]?`${BMAP[k.slice(4)].n} 채집`:{shark:'상어에게 물림',sting:'말벌에 쏘임',fs:'패션쇼 출전',wed:'결혼식 참석',grew:'성장함'}[k]).filter(Boolean);
@@ -2585,14 +2586,15 @@ ${Y?`- 고양이 B: ${catBrief(Y)}${Y.sleepUntil&&Y.sleepUntil>now()?' (지금 �
 지금은 ${H.getUTCMonth()+1}월 ${H.getUTCDate()}일 ${H.getUTCHours()}시, 날씨 ${wx}.
 규칙: 고양이 대사만 써. 사람 대사는 절대 쓰지 마. A는 ${X.name}, ${Y?`B는 ${Y.name}이야. `:''}각 고양이는 자기 자신이고, 자기 이름이 불리면 '나'로 받아들여 대답해. 다른 고양이와 헷갈리지 마. 한국어로, 각 대사는 1~2문장(최대 60자), 냥체('냥','옹','다냥')를 자연스럽게, 각자 성격에 맞는 말투로. 대화 흐름과 방금 한 말의 내용에 구체적으로 반응해. 사람들끼리 나누는 말에도 고양이답게 끼어들어 반응해. 보통 한 마리가 대답하고, ${Y?'다른 고양이도 할 말이 있으면 가끔 이어서 한마디 해(최대 2개).':'A만 대답해.'} 괄호로 짧은 행동을 넣어도 돼. 이모지는 거의 쓰지 마. 고양이는 AI가 아니야.
 출력: JSON 배열만. 예: [{"who":"A","text":"..."}${Y?',{"who":"B","text":"..."}':''}]`;
-  const hitA=X.name&&text.includes(X.name),hitB=Y&&Y.name&&text.includes(Y.name);const tgt=hitB&&!hitA?'B':hitA&&!hitB?'A':hitA&&hitB?'AB':(Y&&spk===Y.owner&&spk!==vis?'B':'A');
-  const tgtLine=tgt==='AB'?`이번 말은 ${X.name}(A)와 ${Y.name}(B) 둘 다 부른 말이니 둘 다 대답해.`:tgt==='B'?`이번 말은 ${Y.name}(B)에게 한 말이니 반드시 B가 먼저 대답해.`:`이번 말은 ${X.name}(A)에게 한 말이니 반드시 A가 먼저 대답해.`;
+  const hitA=nameHit(X.name,text),hitB=Y&&nameHit(Y.name,text);const tgt=hitB&&!hitA?'B':hitA&&!hitB?'A':hitA&&hitB?'AB':(Y&&spk===Y.owner&&spk!==vis?'B':'A');
+  const chime=tgt!=='AB'&&Y&&Math.random()<.35;const oth=tgt==='B'?X:Y;
+  const tgtLine=(tgt==='AB'?`이번 말은 ${X.name}(A)와 ${Y.name}(B) 둘 다 부른 말이니 둘 다 대답해.`:tgt==='B'?`이번 말은 ${Y.name}(B)에게 한 말이니 반드시 B가 먼저 대답해.`:`이번 말은 ${X.name}(A)에게 한 말이니 반드시 A가 먼저 대답해.`)+(tgt==='AB'||!Y?'':chime?` ${oth.name}(${tgt==='B'?'A':'B'})는 이번 말을 들은 구경꾼이야. 질문에 대신 대답하지 말고, 구경꾼 입장에서 짧게 한마디만 끼어들어(예: 질투, 맞장구, 놀림, '나한텐 왜 안 물어봐냥?').`:` ${oth.name}(${tgt==='B'?'A':'B'})는 이번엔 대답하지 마.`);
   const user=`${tr?`[지금까지의 대화]\n${tr}\n\n`:''}[방금 온 말]\n${who(spk)}: ${text}\n\n${tgtLine} 이어질 고양이 대사를 JSON으로 써줘.`;
   try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),10000);
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(a.model||AI_MODEL)}:generateContent?key=${encodeURIComponent(a.key)}`,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:user}]}],generationConfig:{temperature:1,maxOutputTokens:600,responseMimeType:'application/json'}})});clearTimeout(tm);
     const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.error&&j.error.message)||r.status);
     let t=((j.candidates||[])[0]||{}).content;t=t&&(t.parts||[]).map(p=>p.text||'').join('').trim();t=t.replace(/^```(json)?|```$/g,'').trim();
-    let L=JSON.parse(t);if(!Array.isArray(L))L=[L];L=L.filter(x=>x&&x.text&&(x.who!=='B'||Y)).slice(0,2).map(x=>({cat:(x.who==='B'&&Y)?Y.id:X.id,text:String(x.text).replace(/\s+/g,' ').slice(0,140)}));
+    let L=JSON.parse(t);if(!Array.isArray(L))L=[L];L=L.filter(x=>x&&x.text&&(x.who!=='B'||Y)&&(tgt==='AB'||chime||x.who===tgt)).slice(0,2).map(x=>({cat:(x.who==='B'&&Y)?Y.id:X.id,text:String(x.text).replace(/\s+/g,' ').slice(0,140)}));
     if(!L.length)return null;try{localStorage.setItem(K,n+1)}catch(e){}return L}catch(e){console.warn('AI room',e);return null}}
 function chatTyping(){setTimeout(()=>{chatRefresh();const l=$('#chatlog');if(l&&!l.querySelector('.typing')){l.insertAdjacentHTML('beforeend','<div class="cmsg left typing"><p>...</p></div>');chatScroll()}},60)}
 async function aiReply(v,text){const a=aiCfg();if(!a||!a.key||a.on===false)return null;
