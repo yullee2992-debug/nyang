@@ -2989,6 +2989,7 @@ async function writeBook(owner){
 }
 function viewVisit(){
   const o=S.visit,u=S.users[o];if(!u)return'<div class="empty">집을 찾지 못했어요.</div>';
+  if(o===S.me&&bookUnread())setTimeout(()=>Store.set(`users/${S.me}/bookSeen`,now()),800);
   const mine=o===S.me,D=kstDay(),today=Object.keys(((u.visits||{})[D])||{}).length,total=u.visitTotal||0;
   const cats=Object.values(S.cats).filter(c=>c&&c.owner===o&&!awayAt(c.id)).sort((a,b)=>(a.id===u.main?-1:b.id===u.main?1:a.born-b.born)).slice(0,4).map(live);
   const guests=[['spVisit','같이 사는 중'],['kidVisit','놀러 옴']].map(([k,l])=>{const v=u[k];const c=v&&v.until>now()&&S.cats[v.id];return c&&!cats.some(x=>x.id===c.id)?Object.assign(live(c),{_tag:l}):null}).filter(Boolean);
@@ -3515,14 +3516,16 @@ function openVillage(){
 /* ================= mailbox ================= */
 const MAILBOX_SVG=f=>`<svg viewBox="0 0 64 80"><rect x="28" y="40" width="8" height="40" fill="#8a6a48"/><path d="M8 44 V22 a24 18 0 0 1 48 0 V44 Z" fill="#e2453c" stroke="#a8261c" stroke-width="3" stroke-linejoin="round"/><rect x="18" y="26" width="28" height="5" rx="2.5" fill="#7a1a14"/><path d="M50 20 V${f?4:20} h10 v${f?8:0} h-10" fill="#ffd43b" stroke="#c9962a" stroke-width="2"/><circle cx="32" cy="38" r="3" fill="#ffd43b"/></svg>`;
 function mailInv(){const hide=(me()||{}).mailHide||{};return myWeddings().filter(w=>(w.inv||{})[S.me]&&!isHost(w)&&!hide[w.id]).sort((a,b)=>(b.inv[S.me]||0)-(a.inv[S.me]||0))}
-function mailUnread(){return chatUnread()+secretList().filter(m=>!m.read).length+mailInv().filter(w=>!(w.seen||{})[S.me]).length}
+function bookUnread(){const u=me()||{},sn=u.bookSeen||0;return Object.values(u.book||{}).filter(b=>b&&b.by!==S.me&&b.at>sn).length}
+function mailUnread(){return bookUnread()+chatUnread()+secretList().filter(m=>!m.read).length+mailInv().filter(w=>!(w.seen||{})[S.me]).length}
 function mailboxHTML(){const n=mailUnread();return`<button class="mailbox" data-a="mailbox" aria-label="우체통${n?` (새 편지 ${n}통)`:''}">${MAILBOX_SVG(n>0)}${n?`<span class="ex">${n}</span>`:''}</button>`}
 function openMailbox(){
   const SM=secretList(),INV=mailInv();
   const up={};SM.filter(m=>!m.read).forEach(m=>up[`users/${S.me}/secret/${m.k}/read`]=true);INV.filter(w=>!(w.seen||{})[S.me]).forEach(w=>up[`cats/${w.id}/wedding/seen/${S.me}`]=true);
   const newSec=new Set(SM.filter(m=>!m.read).map(m=>m.k)),newInv=new Set(INV.filter(w=>!(w.seen||{})[S.me]).map(w=>w.id));
   if(Object.keys(up).length)setTimeout(()=>Store.update(up),600);
-  openSheet(`<h2>우체통</h2><p class="lead">받은 청첩장과 냥이 대화방을 모아 둬요.</p>
+  openSheet(`<h2>우체통</h2><p class="lead">방명록, 받은 청첩장, 냥이 대화방을 모아 둬요.</p>
+  ${(()=>{const u=me()||{},n=Object.keys(u.book||{}).length,nw=bookUnread();return`<button class="btn teal block" style="margin-bottom:6px" data-a="visit" data-v="${S.me}">우리 집 방명록 보기 (${n}개)${nw?` <span class="chip pink">새 글 ${nw}</span>`:''}</button>`})()}
   <div class="sect">청첩장 ${INV.length}통</div>${INV.length?`<div class="list">${INV.map(w=>{const ph=wedPhase(w);return`<div class="item" style="background:linear-gradient(90deg,#fff7fa,#fffdf5);border-color:#ffd6e3;align-items:flex-start"><div class="tx" style="flex:1"><b>${esc(wedNames(w))} 결혼식${newInv.has(w.id)?' <span class="chip pink">새 편지</span>':''}</b><span>${wedWhen(w)} · ${{prep:'준비 중',soon:'곧 시작',live:'지금 진행 중!',done:'끝났어요'}[ph]}</span></div><div class="row" style="flex-direction:column;gap:6px"><button class="btn small" data-a="wgo" data-v="${w.id}">${ph==='done'?'앨범 보기':'결혼식장 가기'}</button><button class="btn small ghost" data-a="mailhide" data-v="${w.id}">버리기</button></div></div>`}).join('')}</div>`:'<p class="grow">받은 청첩장이 없어요.</p>'}
   ${(()=>{const R=chatRooms();return`<div class="sect">💬 대화방 ${R.length}개 <small class="grow">· 냥이별로 주고받은 대화를 모두 볼 수 있어요</small></div>${R.length?`<div class="list">${R.map(chatRoomItem).join('')}</div>`:'<p class="grow">아직 대화가 없어요. 친구 냥이에게 말을 걸어 보세요!</p>'}`})()}
   ${SM.length?`<div class="sect">예전 메시지 ${SM.length}통 <small class="grow">· 대화방 전에 받은 메시지예요</small></div>`:''}${SM.length?`<div class="list">${SM.slice(0,40).map(m=>`<div class="item" style="align-items:flex-start;${newSec.has(m.k)?'background:#f1ecff;border-color:#d9ccff':''}"><div class="tx" style="flex:1"><b>${esc(ownerName(m.by))} <span class="chip ${m.pub?'':'pink'}" style="font-size:.7rem">${m.pub?'말 걸기':'비밀'}</span>${newSec.has(m.k)?' <span class="chip pink">새 편지</span>':''}</b><span style="display:block;color:var(--ink);font-size:.92rem;margin:2px 0">${esc(m.text)}</span><span>${ago(m.at)}${m.cat&&S.cats[m.cat]?' · '+esc(S.cats[m.cat].name)+'에게':''}</span></div><div class="row" style="flex-direction:column;gap:6px"><button class="btn small ghost" data-a="mdel" data-v="${m.k}">지우기</button></div></div>`).join('')}</div>${SM.length>1?'<button class="btn small ghost block" style="margin-top:8px" data-a="mdelall">예전 메시지 모두 지우기</button>':''}`:''}`);
