@@ -1317,6 +1317,42 @@ const ITEMS_R3={
 };
 const THEMES_R3=['hospital','office','palace','subway','snowwhite'].map(t=>['bg_','tower_','catbed_','lamp_','rug_','mobile_'].map(p=>p+t));
 /*ROOM_B3_END*/
+/*RAIDSETS_START*/
+const XH5=(id,both)=>({
+  boltHelm:`<path d="M50,72 Q48,22 100,20 Q152,22 150,72Z" fill="#3b4a8a" stroke="#22306a" stroke-width="2.4"/><path d="M50,66 Q100,76 150,66 L150,74 Q100,84 50,74Z" fill="#ffd43b" stroke="#c9962a" stroke-width="1.6"/><path d="M106,10 L88,44 L102,44 L92,70 L120,34 L104,34 L116,10Z" fill="#ffe14d" stroke="#e0a72a" stroke-width="2" stroke-linejoin="round"/>${both(`<path d="M50,52 L34,40 L40,58Z" fill="#ffe14d" stroke="#e0a72a" stroke-width="1.6"/>`)}`,
+  phoenixCrown:`<path d="M60,64 Q100,54 140,64 L140,56 Q100,46 60,56Z" fill="#ffb02e" stroke="#c97f12" stroke-width="2"/>${[[-34,-28],[-18,-14],[0,0],[18,14],[34,28]].map(([dx,r],i)=>`<path d="M${100+dx},58 Q${100+dx-9},34 ${100+dx},${[22,12,4,12,22][i]} Q${100+dx+9},34 ${100+dx},58Z" fill="${['#ff5c3a','#ff8a3d','#ffd43b','#ff8a3d','#ff5c3a'][i]}" stroke="#d6332f" stroke-width="1.6" transform="rotate(${r} ${100+dx} 58)"/>`).join('')}<circle cx="100" cy="58" r="5" fill="#ff3b5c" stroke="#fff" stroke-width="1.4"/>`,
+  dragonHelm:`<path d="M48,74 Q44,24 100,20 Q156,24 152,74Z" fill="#2f8a5a" stroke="#1d5a3a" stroke-width="2.4"/>${[[70,34],[86,28],[114,28],[130,34],[78,48],[100,44],[122,48]].map(([x,y])=>`<path d="M${x-7},${y} q7,8 14,0" stroke="#5fc08a" stroke-width="2.2" fill="none"/>`).join('')}${[-1,1].map(s=>`<path d="M${100+s*40},32 Q${100+s*64},12 ${100+s*58},-4 Q${100+s*52},18 ${100+s*32},26Z" fill="#f2e6c8" stroke="#c9b79a" stroke-width="2"/>`).join('')}<path d="M52,70 Q100,80 148,70 L148,76 Q100,86 52,76Z" fill="#c9962a"/>`,
+  archerHat:`<path d="M44,66 Q60,30 104,24 Q140,22 160,40 Q120,40 100,62 Q70,60 44,66Z" fill="#4f8a3e" stroke="#2f5a26" stroke-width="2.4" stroke-linejoin="round"/><path d="M50,62 Q100,52 150,44" stroke="#2f5a26" stroke-width="3" fill="none"/><path d="M120,40 Q136,8 160,-2 Q150,18 128,42Z" fill="#e2453c" stroke="#a8261c" stroke-width="1.6"/><path d="M128,42 Q144,16 158,0" stroke="#fff" stroke-width="1.2" fill="none"/>`
+});
+const XN5=(id,both)=>({
+  boltMedal:`<path d="M84,128 L94,152 M116,128 L106,152" stroke="#3b4a8a" stroke-width="5"/><circle cx="100" cy="160" r="11" fill="#ffd43b" stroke="#c9962a" stroke-width="2"/><path d="M103,152 L95,162 L101,162 L97,170 L106,159 L100,159Z" fill="#3b4a8a"/>`,
+  phoenixNeck:`<path d="M66,134 Q100,152 134,134" stroke="#c97f12" stroke-width="2.4" fill="none"/><g transform="translate(100,158)"><path d="M0,-10 Q10,-4 12,8 Q4,4 0,12 Q-4,4 -12,8 Q-10,-4 0,-10Z" fill="#ff8a3d" stroke="#d6332f" stroke-width="1.6"/><circle r="3.4" fill="#ffe14d"/></g>`,
+  dragonFang:`<path d="M64,130 Q100,152 136,130" stroke="#5a3a22" stroke-width="2.6" fill="none"/>${[-22,-8,8,22].map((dx,i)=>`<path d="M${100+dx-4},${146-Math.abs(dx)*.3} L${100+dx},${162-Math.abs(dx)*.3+(i%3?0:4)} L${100+dx+4},${146-Math.abs(dx)*.3}Z" fill="#f7f1e0" stroke="#c9b79a" stroke-width="1.4"/>`).join('')}`,
+  quiver:`<path d="M64,128 L138,184" stroke="#8a5a30" stroke-width="5"/><g transform="translate(130,176) rotate(-30)"><rect x="-9" y="-22" width="18" height="34" rx="4" fill="#a8743f" stroke="#6e4c2e" stroke-width="2"/>${[-5,0,5].map(x=>`<path d="M${x},-22 V-38" stroke="#8a5a30" stroke-width="1.6"/><path d="M${x-3},-38 l3,-6 3,6z" fill="#e2453c"/>`).join('')}</g>`
+});
+const XC5=({id,tY,mY,bY,W2,bry,top,skirt,shade})=>({
+  boltCape:`${[-1,1].map(s=>`<path d="M${100+s*W2*.6},${tY+4} Q${100+s*W2*1.5},${mY} ${100+s*W2*1.3},${bY+2} L${100+s*W2*.8},${bY-4}Z" fill="#ffd43b" stroke="#c9962a" stroke-width="2" stroke-linejoin="round"/>`).join('')}`+top('#3b4a8a',`<path d="M106,${tY+6} L94,${mY-2} L102,${mY-2} L96,${mY+16} L110,${mY-8} L102,${mY-8} L110,${tY+6}Z" fill="#ffe14d" stroke="#e0a72a" stroke-width="1.4"/><path d="M${100-W2},${tY+4} Q100,${tY+14} ${100+W2},${tY+4}" stroke="#ffd43b" stroke-width="4" fill="none"/>`),
+  phoenixCape:`${[-1,1].map(s=>`<path d="M${100+s*W2*.6},${tY+4} Q${100+s*W2*1.8},${tY-10} ${100+s*W2*1.6},${mY+6} Q${100+s*W2*1.4},${mY} ${100+s*W2*1.3},${bY} L${100+s*W2*.8},${bY-4}Z" fill="#ff8a3d" stroke="#d6332f" stroke-width="2" stroke-linejoin="round"/><path d="M${100+s*W2*1.2},${tY} q${s*10},16 ${s*4},34 M${100+s*W2*1.1},${mY-6} q${s*8},10 ${s*2},22" stroke="#ffd43b" stroke-width="2.4" fill="none"/>`).join('')}`+top('#c9302c',`<path d="M${100-W2*.3},${tY} L100,${tY+16} L${100+W2*.3},${tY}" stroke="#ffd43b" stroke-width="3" fill="none"/><path d="M100,${mY-10} q-10,6 -6,16 q6,-4 6,4 q0,-8 6,-4 q4,-10 -6,-16z" fill="#ffd43b"/>`),
+  dragonArmor:top('#2f8a5a',`${Array.from({length:4},(_,r)=>Array.from({length:5},(_,c)=>`<path d="M${100-W2*.8+c*W2*.4-6+(r%2)*W2*.2},${tY+8+r*11} q6,8 12,0" stroke="#5fc08a" stroke-width="2.2" fill="none"/>`).join('')).join('')}<rect x="${100-W2}" y="${mY+10}" width="${W2*2}" height="8" fill="#8a5a30"/><circle cx="100" cy="${mY+14}" r="5" fill="#ffd43b" stroke="#c9962a" stroke-width="1.4"/>`),
+  archerVest:top('#e8dcc0',`<path d="M${100-W2},${tY} H${100-W2*.18} L${100-W2*.1},${bY} H${100-W2}Z M${100+W2},${tY} H${100+W2*.18} L${100+W2*.1},${bY} H${100+W2}Z" fill="#4f8a3e" stroke="#2f5a26" stroke-width="2"/>${[0,1,2,3].map(i=>`<path d="M${100-W2*.14},${tY+8+i*9} L${100+W2*.14},${tY+12+i*9}" stroke="#8a5a30" stroke-width="2"/>`).join('')}<rect x="${100-W2}" y="${mY+8}" width="${W2*2}" height="7" fill="#8a5a30"/>`)
+});
+const ITEMS_RW={
+  boltHelm:{n:'번개 투구',t:'hat',p:0,ex:true,d:'습격 주간 보상 · 번개 특공대 세트'},
+  boltMedal:{n:'번개 메달',t:'neck',p:0,ex:true,d:'습격 주간 보상 · 번개 특공대 세트'},
+  boltCape:{n:'번개 특공대 망토',t:'body',p:0,ex:true,d:'습격 주간 보상 · 번개 특공대 세트'},
+  phoenixCrown:{n:'불사조 깃털관',t:'hat',p:0,ex:true,d:'습격 주간 보상 · 불사조단 세트'},
+  phoenixNeck:{n:'불사조 목걸이',t:'neck',p:0,ex:true,d:'습격 주간 보상 · 불사조단 세트'},
+  phoenixCape:{n:'불사조 날개옷',t:'body',p:0,ex:true,d:'습격 주간 보상 · 불사조단 세트'},
+  dragonHelm:{n:'용비늘 투구',t:'hat',p:0,ex:true,d:'습격 주간 보상 · 드래곤 헌터 세트'},
+  dragonFang:{n:'용 이빨 목걸이',t:'neck',p:0,ex:true,d:'습격 주간 보상 · 드래곤 헌터 세트'},
+  dragonArmor:{n:'용비늘 갑옷',t:'body',p:0,ex:true,d:'습격 주간 보상 · 드래곤 헌터 세트'},
+  archerHat:{n:'궁수 깃털 모자',t:'hat',p:0,ex:true,d:'습격 주간 보상 · 바람 궁수단 세트'},
+  quiver:{n:'화살통',t:'neck',p:0,ex:true,d:'습격 주간 보상 · 바람 궁수단 세트'},
+  archerVest:{n:'궁수 조끼',t:'body',p:0,ex:true,d:'습격 주간 보상 · 바람 궁수단 세트'}
+};
+const RAID_SETS=[['마을 수호대',['herohelm','winmedal','guardcape']],['번개 특공대',['boltHelm','boltMedal','boltCape']],['불사조단',['phoenixCrown','phoenixNeck','phoenixCape']],['드래곤 헌터',['dragonHelm','dragonFang','dragonArmor']],['바람 궁수단',['archerHat','quiver','archerVest']]];
+const THEMES_RW=RAID_SETS.slice(1).map(x=>x[1]);
+/*RAIDSETS_END*/
 
 const ITEMS={
   bait:{n:'낚시 미끼',t:'fish',p:0,ex:true,d:'낚시할 때 1번에 1개 써요'},
@@ -1560,7 +1596,7 @@ const ITEMS={
   aqtank:{n:'내 수족관',t:'room',slot:'aqtank',p:560,d:'내가 잡은 물고기 중 가장 희귀한 3마리가 헤엄쳐요'},
   bugframe:{n:'곤충 표본 액자',t:'room',slot:'bugframe',p:420,d:'내가 잡은 곤충 중 가장 희귀한 3마리를 벽에 걸어요'},
   throne:{n:'고양이 왕좌',t:'room',slot:'throne',p:1500,s:8,d:'마을의 왕'}
-};Object.assign(ITEMS,ITEMS_B1,ITEMS_B2,ITEMS_B3,ITEMS_B4,ITEMS_R1,ITEMS_R2,ITEMS_R3);for(const k in Object.assign({},ITEMS_R1,ITEMS_R2,ITEMS_R3))ITEMS[k].rs=6931;
+};Object.assign(ITEMS,ITEMS_B1,ITEMS_B2,ITEMS_B3,ITEMS_B4,ITEMS_R1,ITEMS_R2,ITEMS_R3,ITEMS_RW);for(const k in Object.assign({},ITEMS_R1,ITEMS_R2,ITEMS_R3))ITEMS[k].rs=6931;
 for(const it of Object.values(ITEMS)){if(it.ex||it.wed||!['hat','neck','face','body','aura','room','wig'].includes(it.t))continue;const tier=it.p<=150?0:it.p<300?1:it.p<500?2:it.p<800?3:it.p<1500?5:it.p<2500?8:12;it.s=Math.max(tier,Math.round((it.s||0)*1.5))}
 for(const it of Object.values(ITEMS)){if(it.ex||!['hat','neck','face','body','aura','room','wig'].includes(it.t))continue;it.p=Math.round(it.p*1.07/10)*10}
 const STACK=new Set(['biscuit','bait','honey','rawgoguma','goguma','kibble','kibble10','pill','churu','fish','smelt','cake','dye','ring','adopt','wildflower','rose','sunflower','bouquet']);
@@ -1833,7 +1869,7 @@ function catSVG(c,o={}){
     wig_afro:`<path d="M30,92 ${Array.from({length:14},(_,i)=>{const a=Math.PI*(1+i/13),r=74;return`Q${(100+Math.cos(a-.12)*(r+10)).toFixed(0)},${(78+Math.sin(a-.12)*(r*0.72+10)).toFixed(0)} ${(100+Math.cos(a)*r).toFixed(0)},${(78+Math.sin(a)*r*.72).toFixed(0)}`}).join(' ')} Q150,70 124,70 Q100,62 76,70 Q50,70 30,92Z" fill="#3b2a24" stroke="#20160f" stroke-width="2.5" stroke-linejoin="round"/>`,
     wig_mohawk:`${[[68,62],[78,46],[90,34],[102,28],[114,34],[126,46],[134,60]].map(([x,y],i)=>`<path d="M${x-8},${y+16} L${x},${y-10} L${x+8},${y+16}Z" fill="${i%2?'#69db7c':'#3fbf6f'}" stroke="#2f8f4f" stroke-width="2" stroke-linejoin="round"/>`).join('')}`
   };
-  Object.assign(hats,XH(id,both),XH2(id,both),XH3(id,both),XH4(id,both));
+  Object.assign(hats,XH(id,both),XH2(id,both),XH3(id,both),XH4(id,both),XH5(id,both));
   const necks={
     xmasscarf:`<path d="M62,132 Q100,152 138,132 L140,142 Q100,162 60,142Z" fill="#e2453c" stroke="#a52a24" stroke-width="2"/>${[72,84,96,108,120,132].map(x=>`<path d="M${x},${136+Math.abs(x-100)*-.15+6} v8" stroke="#fff" stroke-width="3" opacity=".9"/>`).join('')}<path d="M118,142 L126,176 L140,174 L132,140Z" fill="#e2453c" stroke="#a52a24" stroke-width="2"/><path d="M121,152 L135,150 M124,163 L138,161" stroke="#fff" stroke-width="3"/>${[127,131,135,139].map(x=>`<path d="M${x},175 v7" stroke="#3f9a45" stroke-width="2.4" stroke-linecap="round"/>`).join('')}<circle cx="100" cy="152" r="6" fill="#f6c94c" stroke="#c9962a" stroke-width="1.6"/><path d="M96,154 h8 M100,154 v4" stroke="#c9962a" stroke-width="1.2"/>`,
     luckypouch:`<path d="M66,134 Q100,152 134,134" stroke="#e8b84a" stroke-width="2.4" fill="none"/><g transform="translate(100,150)"><path d="M-12,2 C-18,8 -16,24 0,24 C16,24 18,8 12,2Z" fill="#e2453c" stroke="#a52a24" stroke-width="1.8"/><path d="M-12,2 Q0,-4 12,2 L9,-4 Q0,-8 -9,-4Z" fill="#c9302a" stroke="#a52a24" stroke-width="1.4"/><path d="M-9,-1 Q0,4 9,-1" stroke="#f6c94c" stroke-width="2.2" fill="none"/><circle cx="-10" cy="-1" r="2.2" fill="#f6c94c"/><circle cx="10" cy="-1" r="2.2" fill="#f6c94c"/><circle cx="0" cy="13" r="6" fill="none" stroke="#f6c94c" stroke-width="1.6"/><path d="M-3,11 h6 M0,9 v8 M-3,15 h6" stroke="#f6c94c" stroke-width="1.4"/><path d="M-6,24 l-3,6 M0,24 v7 M6,24 l3,6" stroke="#f6c94c" stroke-width="1.6" stroke-linecap="round"/></g>`,
@@ -1860,7 +1896,7 @@ function catSVG(c,o={}){
     winmedal:`<path d="M86,128 L96,156 L100,150 L104,156 L114,128" fill="#3a6fd6" stroke="#28509e" stroke-width="1.6" stroke-linejoin="round"/><path d="M93,128 L99,148 M107,128 L101,148" stroke="#f2c230" stroke-width="2"/><circle cx="100" cy="166" r="12" fill="#f2c230" stroke="#b8861c" stroke-width="2.4"/><circle cx="100" cy="166" r="8" fill="none" stroke="#fff2b0" stroke-width="1.4"/><path d="M95,166 l3.4,3.6 6,-7" stroke="#8a5d17" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M92,159 l3,-2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`,
     bowtie:`<path d="M100,145 L84,134 L84,156 Z M100,145 L116,134 L116,156 Z" fill="#e2556a" stroke="#b83b51" stroke-width="2" stroke-linejoin="round"/><rect x="95" y="140" width="10" height="10" rx="3" fill="#ff8199" stroke="#b83b51" stroke-width="2"/>`
   };
-  Object.assign(necks,XN(id,both),XN2(id,both),XN3(id,both),XN4(id,both));
+  Object.assign(necks,XN(id,both),XN2(id,both),XN3(id,both),XN4(id,both),XN5(id,both));
   const faces={
     rednose:`<defs><radialGradient id="${id}rn" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#ff7a6e"/><stop offset="1" stop-color="#d4231c"/></radialGradient></defs><circle cx="100" cy="107" r="11" fill="#ff6b5e" opacity=".22"/><circle cx="100" cy="107" r="7.2" fill="url(#${id}rn)" stroke="#a81a14" stroke-width="1.4"/><ellipse cx="97.4" cy="104.4" rx="2.4" ry="1.6" fill="#fff" opacity=".85"/><path d="M114,98 l1.4,3 3,1.4 -3,1.4 -1.4,3 -1.4,-3 -3,-1.4 3,-1.4Z" fill="#ffe27a"/>`,
     santabeard:`${Array.from({length:13},(_,i)=>{const t=Math.PI*(.05+.9*i/12);return`<circle cx="${(100-Math.cos(t)*38).toFixed(1)}" cy="${(112+Math.sin(t)*30).toFixed(1)}" r="${(9+Math.sin(t)*3).toFixed(1)}" fill="#fffaf3" stroke="#e6dccf" stroke-width="1"/>`}).join('')}<ellipse cx="100" cy="126" rx="30" ry="14" fill="#fffaf3"/><path d="M100,113 Q90,108 82,114 Q76,120 70,116 Q76,126 88,121 Q96,118 100,116 Q104,118 112,121 Q124,126 130,116 Q124,120 118,114 Q110,108 100,113Z" fill="#fff" stroke="#e6dccf" stroke-width="1.2"/><path d="M95,106 L105,106 L100,111.5 Z" fill="#f58aa0" stroke="#f58aa0" stroke-width="2.5" stroke-linejoin="round"/><g fill="none" stroke="#c9962a" stroke-width="2.6"><circle cx="78" cy="96" r="12.5"/><circle cx="122" cy="96" r="12.5"/><path d="M90.5,95 Q100,90 109.5,95"/></g><g fill="#fff" opacity=".18"><circle cx="78" cy="96" r="11"/><circle cx="122" cy="96" r="11"/></g>`,
@@ -1932,7 +1968,7 @@ function catSVG(c,o={}){
     galaxy:`<path d="M${100-W2*.55},${tY+6} L${100+W2*.55},${tY+6}" stroke="#262356" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="${tY+6}" r="5" fill="#ffd166" stroke="#c9962a" stroke-width="2"/>`,
     cape:`<path d="M${100-W2*.55},${tY+6} L${100+W2*.55},${tY+6}" stroke="#b83228" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="${tY+6}" r="5" fill="#ffd166" stroke="#c9962a" stroke-width="2"/>`
   };
-  {const a={id,tY,mY,bY,W2,bry,top,skirt,shade};Object.assign(clothes,XC(a),XC2(a),XC3(a),XC4(a))}
+  {const a={id,tY,mY,bY,W2,bry,top,skirt,shade};Object.assign(clothes,XC(a),XC2(a),XC3(a),XC4(a),XC5(a))}
   const fx=(cls,d)=>o.still?'':` class="${cls}" style="animation-delay:${d}s"`;
   const star4=(x,y,r)=>`M${x},${y-r} Q${x+r*.18},${y-r*.18} ${x+r},${y} Q${x+r*.18},${y+r*.18} ${x},${y+r} Q${x-r*.18},${y+r*.18} ${x-r},${y} Q${x-r*.18},${y-r*.18} ${x},${y-r}Z`;
   const hrt=(x,y,k)=>`M${x},${y+6*k} s-9,-6 -9,-11 a4.5,4.5 0 0 1 9,-2 a4.5,4.5 0 0 1 9,2 c0,5 -9,11 -9,11z`;
@@ -2708,7 +2744,7 @@ function viewSets(){const u=me(),c=activeCat();
   return`<p class="grow" style="margin:0 0 10px">세트로 사면 없는 것만 골라서 <b>코인 10% 할인</b>돼요.</p><div class="list">${SETS.map(st=>{const I=setInfo(st,u);const eq={};st.items.forEach(k=>{if(ITEMS[k])eq[ITEMS[k].t]=k});
     return`<div class="item" style="align-items:flex-start"><div class="thumb" style="width:96px;height:96px;flex-basis:96px">${c?catSVG(Object.assign({},live(c),{eq}),{still:true}):''}</div><div class="tx" style="flex:1"><b>${st.n}</b><span>${st.d}</span><span style="display:block;margin-top:4px">${st.items.map(k=>`<span class="chip ${(u.inv||{})[k]?'gray':''}" style="margin:2px 2px 0 0">${ITEMS[k].n}${(u.inv||{})[k]?' ✓':''}</span>`).join('')}</span>
     <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">${I.miss.length?`<button class="btn small" data-a="buyset" data-v="${st.id}" ${(u.coins||0)<I.c||(u.stars||0)<I.s?'disabled':''}>세트로 사기 · ${I.c.toLocaleString('ko-KR')}코인${I.s?' ⭐'+I.s:''}</button>`:'<span class="chip gold">세트 완성!</span>'}${st.items.some(k=>(u.inv||{})[k])?`<button class="btn small ghost" data-a="wearset" data-v="${st.id}">입히기</button>`:''}</div></div></div>`}).join('')}</div>`}
-const THEMES=[['candypin','candyneck','lollipop'],['cloudhat','rbscarf','raincoat'],['spacehelm','spacesuit','planets'],['unihorn','unicape','uniaura'],['herohelm','winmedal','guardcape'],['thugband','leather','goldchain','cig'],['pombeanie','cableknit','checkscarf'],['beret','marine','roundframe'],['berryhat','berryskirt','ginghambow'],['bearhood','bearsuit'],['bucket','puffer'],['bowclip','lacedress','lacecollar','blushheart'],['antlers','deersuit','rednose'],['santagp','santacoat','santabeard'],['snowhood','snowman','carrotnose'],['crown','kingrobe'],['guardhat','guardcoat'],['baroque','baroquecoat','monocle'],['sherlock','detcoat','pipe'],['chef','apron'],['wizard','galaxy','starglass'],['knighthelm','knight'],['sailorhat','sailor'],['jobawi','hanbok'],['gat','hanbokm'],['nightcap','pajama'],['rainhat','raincoat'],['fedora','suit','tie'],['frog','frogsuit'],['devil','devilsuit'],['halo','angeldress'],['santa','santasuit'],['bunny','bunnysuit'],['cap','baseball'],['moonhat','astronaut'],['unicorn','tutu'],['aqtank','bugframe'],['sharkhood','sharksuit'],['beehood','beesuit'],['bg_forest','tower_forest','catbed_forest','lamp_forest','rug_forest','mobile_forest'],['bg_space','tower_space','catbed_space','lamp_space','rug_space','mobile_space'],['bg_candy','tower_candy','catbed_candy','lamp_candy','rug_candy','mobile_candy'],['bg_beach','tower_beach','catbed_beach','lamp_beach','rug_beach','mobile_beach']];THEMES.push(...THEMES_B1,...THEMES_B2,...THEMES_B3,...THEMES_B4,...THEMES_R1,...THEMES_R2,...THEMES_R3);
+const THEMES=[['candypin','candyneck','lollipop'],['cloudhat','rbscarf','raincoat'],['spacehelm','spacesuit','planets'],['unihorn','unicape','uniaura'],['herohelm','winmedal','guardcape'],['thugband','leather','goldchain','cig'],['pombeanie','cableknit','checkscarf'],['beret','marine','roundframe'],['berryhat','berryskirt','ginghambow'],['bearhood','bearsuit'],['bucket','puffer'],['bowclip','lacedress','lacecollar','blushheart'],['antlers','deersuit','rednose'],['santagp','santacoat','santabeard'],['snowhood','snowman','carrotnose'],['crown','kingrobe'],['guardhat','guardcoat'],['baroque','baroquecoat','monocle'],['sherlock','detcoat','pipe'],['chef','apron'],['wizard','galaxy','starglass'],['knighthelm','knight'],['sailorhat','sailor'],['jobawi','hanbok'],['gat','hanbokm'],['nightcap','pajama'],['rainhat','raincoat'],['fedora','suit','tie'],['frog','frogsuit'],['devil','devilsuit'],['halo','angeldress'],['santa','santasuit'],['bunny','bunnysuit'],['cap','baseball'],['moonhat','astronaut'],['unicorn','tutu'],['aqtank','bugframe'],['sharkhood','sharksuit'],['beehood','beesuit'],['bg_forest','tower_forest','catbed_forest','lamp_forest','rug_forest','mobile_forest'],['bg_space','tower_space','catbed_space','lamp_space','rug_space','mobile_space'],['bg_candy','tower_candy','catbed_candy','lamp_candy','rug_candy','mobile_candy'],['bg_beach','tower_beach','catbed_beach','lamp_beach','rug_beach','mobile_beach']];THEMES.push(...THEMES_B1,...THEMES_B2,...THEMES_B3,...THEMES_B4,...THEMES_R1,...THEMES_R2,...THEMES_R3,...THEMES_RW);
 const ROT_W=['hat','body','neck','face','aura'],ROT_DAYS=3,ROT_SETS=10,ROT_SING=4,ROT_AURA=2;
 const rotEl=k=>{const x=ITEMS[k];return x&&ROT_W.includes(x.t)&&!x.ex&&!x.wed&&!x.ev&&!x.cap};
 const rotElR=k=>{const x=ITEMS[k];return x&&x.t==='room'&&!x.ex&&!x.wed&&!x.ev&&!x.cap&&!x.old};
@@ -4643,6 +4679,8 @@ const raidHP=()=>{const act=new Set(vEntries().filter(([k,u])=>u&&u.seen&&now()-
 const raidTotal=D=>Object.values(raidData(D).h||{}).reduce((a,b)=>a+(+b||0),0);
 const raidCounter=()=>{const s_=Math.floor(now()/1000)%13;return s_>=10&&s_<=11};
 const RAID_TIERS=[[50,150,null],[200,300,'herohelm'],[500,500,'winmedal'],[1000,800,'guardcape'],[1800,1200,null],[3000,2000,null]];const RAID_TIERS_OLD=[30,100,200,350];
+const raidSetOf=t=>{const w=Math.round((Date.parse(weekKey(t)+'T00:00:00Z')-Date.parse('2026-11-30T00:00:00Z'))/(7*DAY));return RAID_SETS[((w%RAID_SETS.length)+RAID_SETS.length)%RAID_SETS.length]};
+const raidTierItem=(i,t)=>i>=1&&i<=3?raidSetOf(t)[1][i-1]:null;
 const tierGot=(r,i)=>!!(r.got&&(r.got['i'+i]||(i<4&&r.got[RAID_TIERS_OLD[i]])));
 const raidWeek=()=>{const r=(me()||{}).raidpt;return r&&r.w===weekKey()?r:{w:weekKey(),p:0,got:{}}};
 function RAID_SVG(k){const C=RAID_B[k]||RAID_B.mouse;
@@ -4767,7 +4805,7 @@ function raidPanelHTML(){const R=raidNow();if(!R)return raidPendingHTML();const 
     <p class="grow" id="raidsay" style="margin:2px 0;font-size:.82rem">"${esc(pick(B.say))}"</p><div class="bar" style="height:12px"><i id="raidbar" style="width:${Math.max(0,100-tot/HP*100)}%;background:#e2453c"></i></div><small class="grow num" id="raidnum">남은 체력 ${Math.max(0,HP-tot)} / ${HP}</small></div></div>
     ${R.ph==='live'&&!win?(raidDead(R.D)?`<button class="btn block ghost" data-a="raidmap">💫 쓰러졌어요 · 부활권 기다리기</button>`:`<button class="btn block raidbtn" id="raidbtn" data-a="raidmap">⚔️ 전투 참여하기</button>`):''}
     <div class="raidppl" id="raidppl"><small class="grow">참여 <b>${ppl.length}</b>명</small>${top.map(([k,v],i)=>{const c=catOfUser(k);return`<span class="rpp ${i===0?'top':''}">${c?`<span class="rpa">${catSVG(live(c),{still:true})}</span>`:''}${i===0?'👑':''}${esc(ownerName(k))} <b class="num">${v}</b></span>`}).join('')}${ppl.length?'':'<span class="grow" style="font-size:.8rem"> 아직 아무도 없어요. 첫 펀치를 날려 봐요!</span>'}</div>
-    ${win?raidWinBtn(R):''}<small class="grow">이번 주 내 기여도 <b class="num" id="raidwk">${wk.p}</b>점 · ${(t=>t?`다음 기여도 보상 ${t[0]}점`:'이번 주 기여도 보상 모두 받음')(RAID_TIERS.find(t=>wk.p<t[0]))}</small></div>`}
+    ${win?raidWinBtn(R):''}<small class="grow">이번 주 내 기여도 <b class="num" id="raidwk">${wk.p}</b>점 · ${(t=>t?`다음 기여도 보상 ${t[0]}점`:'이번 주 기여도 보상 모두 받음')(RAID_TIERS.find(t=>wk.p<t[0]))}<br>이번 주 보상 세트: <b data-a="raidset" style="cursor:pointer;text-decoration:underline">${raidSetOf()[0]}</b> (200·500·1000점)</small></div>`}
 async function raidHit(){const R=raidNow();if(!R||R.ph!=='live')return;if(raidDead(R.D))return toast('쓰러져서 싸울 수 없어요. 🎟️ 부활권을 기다려 주세요');if(raidTotal(R.D)>=raidHP())return;const t=now();if(t<raidStun)return toast('기절했어요! 잠깐만요');if(t<raidCd)return;raidCd=t+900;raidLastAct=t;
   const img=$('#rmboss')||$('#raidimg');if(raidGuard){if(raidCounter())return toast('반격 준비 중이라 계속 피하고 있어요! 지나가면 공격해요',1400);raidGuard=false;raidGuardUI()}if(raidCounter()&&!((raidBuff(R.D).lull||0)>now())){raidStun=t+2500;raidHurt(R,20+Math.floor(Math.random()*8),'반격');if(img){img.classList.add('counter')}const mc=document.querySelector('.rmcat.me');if(mc){mc.classList.add('stun');setTimeout(()=>mc.classList.remove('stun'),2500)}return}
   const c=activeCat(),crit=Math.random()<.1+((c&&c.strong)||0)/1500+(raidRole()==='atk'?.15:0),pt=(x=>Math.floor(x)+(Math.random()<x%1?1:0))((crit?2:1)*raidMul(R));raidPend+=pt;raidShoot(RAID_B[R.boss].w||'🐾');
@@ -4794,7 +4832,7 @@ function raidPendingHTML(){const L=raidPendingWins();if(!L.length)return'';retur
 async function raidFlush(){raidFlushT=0;const R=raidNow();const n=raidPend;raidPend=0;if(!n||!R)return;
   await Store.tx(`users/${raidL()}/raid/${R.D}/h/${S.me}`,v=>(+v||0)+n);
   let gotI=[],gotC=0;await Store.tx('users/'+S.me,u=>{if(!u)return u;const w=weekKey();let r=u.raidpt&&u.raidpt.w===w?u.raidpt:{w,p:0,got:{}};r.got=r.got||{};const before=r.p;r.p+=n;gotI=[];gotC=0;u.inv=u.inv||{};
-    for(const[i,[th,coin,it]]of RAID_TIERS.entries())if(r.p>=th&&!tierGot(r,i)){r.got['i'+i]=1;gotC+=coin;if(it){if(u.inv[it])gotC+=200;else{u.inv[it]=1;gotI.push(it)}}}
+    for(const[i,[th,coin]]of RAID_TIERS.entries())if(r.p>=th&&!tierGot(r,i)){const it=raidTierItem(i);r.got['i'+i]=1;gotC+=coin;if(it){if(u.inv[it])gotC+=200;else{u.inv[it]=1;gotI.push(it)}}}
     u.coins=(u.coins||0)+gotC;u.raidpt=r;if(u.raidLast!==R.D){u.raidLast=R.D;u.ach=u.ach||{};u.ach.raid=(u.ach.raid||0)+1}return u});
   if(gotC||gotI.length)toast(`기여도 보상! ${gotC}코인${gotI.length?' + '+gotI.map(k=>ITEMS[k].n).join(', '):''}`,4500);
   const tot=raidTotal(R.D);if(tot>=raidHP()&&!raidData(R.D).done){const r=await Store.tx(`users/${raidL()}/raid/${R.D}/done`,v=>v?undefined:now());if(r.committed)log(`마을 습격 성공! 다 같이 ${RAID_B[R.boss].n}을(를) 막아냈어요 (참여 ${Object.keys(raidData(R.D).h||{}).length}명)`)}}
@@ -5132,6 +5170,7 @@ document.addEventListener('click',async e=>{
     case'gacha':openGacha();break;
     case'raidhit':raidHit();break;
     case'raiddodge':raidDodge();break;
+    case'raidset':{const [n,L]=raidSetOf(),u=me()||{};openSheet(`<h2>이번 주 습격 보상 · ${n}</h2><p class="lead">주간 기여도 200·500·1000점을 넘으면 하나씩 받아요. 매주 월요일에 다른 세트로 바뀌어요.</p><div class="creator"><div class="preview" style="padding:4px">${catSVG(live(activeCat()),{eq:{hat:L[0],neck:L[1],body:L[2]},still:true})}</div></div><div class="list">${L.map((k,i)=>`<div class="item"><div class="tx"><b>${ITEMS[k].n}</b><span>${[200,500,1000][i]}점${(u.inv||{})[k]?' · 이미 가지고 있어요 (대신 +200코인)':''}</span></div></div>`).join('')}</div><button class="btn block" data-a="close">닫기</button>`);break}
     case'raidwin':await raidClaimWin(v);break;
     case'raidskill':raidSkill();break;
     case'raidpick':await raidPick(v);break;
