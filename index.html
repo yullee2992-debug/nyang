@@ -4481,7 +4481,7 @@ function openFood(){
 function openDeco(){
   const c=activeCat();if(!c)return;const u=me(),inv=u.inv||{},room=u.room||{};const tab=S.tab.deco;
   let body='';
-  const WT={hat:['hat'],body:['body'],nf:['neck','face'],aura:['aura'],mpet:['mpet']};
+  const WT={hat:['hat'],body:['body'],neck:['neck'],face:['face'],aura:['aura'],mpet:['mpet']};if(S.tab.deco==='nf')S.tab.deco='neck';
   if(tab==='wear')S.tab.deco='hat';
   if(WT[S.tab.deco]||tab==='wear'){const tb=S.tab.deco,sl=WT[tb];
     if(tb==='body'&&c.preg)body=`<p class="grow">임신 중이라 배가 불러서 옷을 입을 수 없어요. 아기가 태어나면 입던 옷을 다시 입어요.</p>`;
@@ -4507,7 +4507,7 @@ function openDeco(){
     <div class="opt"><h3>가구</h3><p class="grow" style="margin:0 0 6px">같은 자리 가구는 하나만 놓을 수 있어요. 켜진 걸 다시 누르면 치워요.</p>${FURN.filter(k=>ITEMS[k]).map(k=>{const vs=[k,...Object.keys(ITEMS).filter(x=>x!==k&&ITEMS[x].t==='room'&&ITEMS[x].slot===k)];const cur=room[k]===true?k:room[k]||'';return`<div class="ch" style="margin-bottom:6px">${vs.map(x=>`<button class="${cur===x?'on':''}" data-a="room" data-s="${k}" data-v="${cur===x?'':x}" ${inv[x]?'':'disabled'}>${ITEMS[x].n}${inv[x]?'':' (미보유)'}</button>`).join('')}</div>`}).join('')}</div>`;
   }
   const pv=tab==='dye'&&S.dyePick?Object.assign({},c,{look:Object.assign({},c.look,S.dyePick)}):c;
-  openSheet(`<h2>꾸미기</h2><div class="creator"><div class="preview" style="padding:4px">${catSVG(pv,{still:true})}${tab==='dye'&&S.dyePick?'<span class="chip pink" style="position:absolute;left:10px;top:10px">미리 보기</span>':''}</div></div><div class="tabs dtabs" style="margin-top:10px">${[['set','세트'],['hat','모자'],['body','옷'],['nf','목·얼굴'],['aura','오라'],['mpet','미니펫'],['dye','염색'],['room','방']].map(([k,l])=>`<button class="${S.tab.deco===k?'on':''}" data-a="decotab" data-v="${k}">${l}</button>`).join('')}</div><div class="stack">${body}</div>`);
+  openSheet(`<h2>꾸미기</h2><div class="creator"><div class="preview" style="padding:4px">${catSVG(pv,{still:true})}${tab==='dye'&&S.dyePick?'<span class="chip pink" style="position:absolute;left:10px;top:10px">미리 보기</span>':''}</div></div><div class="tabs dtabs" style="margin-top:10px">${[['set','세트'],['hat','모자'],['body','옷'],['neck','목'],['face','얼굴'],['aura','오라'],['mpet','미니펫'],['dye','염색'],['room','방']].map(([k,l])=>`<button class="${S.tab.deco===k?'on':''}" data-a="decotab" data-v="${k}">${l}</button>`).join('')}</div><div class="stack">${body}</div>`);
   const dc=$('#dyec');if(dc)dc.onchange=e=>dyePick(e.target.value);
 }
 async function openSettings(){
@@ -4591,10 +4591,10 @@ function viewHome(){
   </div>`;
 }
 function viewShop(){
-  const u=me(),inv=u.inv||{},c=activeCat();const tab=S.tab.shop;
-  const WSUB=[['hat','모자'],['body','옷'],['wear','목·얼굴'],['aura','배경 효과']],isW=WSUB.some(([k])=>k===tab);
+  const u=me(),inv=u.inv||{},c=activeCat();if(S.tab.shop==='wear')S.tab.shop='neck';const tab=S.tab.shop;
+  const WSUB=[['hat','모자'],['body','옷'],['neck','목'],['face','얼굴'],['aura','배경 효과']],isW=WSUB.some(([k])=>k===tab);
   const tabs=[['food','간식'],['deco','꾸미기'],['flower','꽃'],['room','방 꾸미기'],['special','특별']];
-  const ids=Object.keys(ITEMS).filter(k=>!ITEMS[k].ex&&(isW?rotOn(k)&&(!ITEMS[k].old||rotEl(k)):tab==='room'?rotOn(k)&&!ITEMS[k].old:!ITEMS[k].old)&&(!ITEMS[k].ev||evOn(ITEMS[k].ev))).filter(k=>{const t=ITEMS[k].t;return tab==='wear'?(t==='neck'||t==='face'):tab==='special'?(t==='special'||t==='dye'):tab==='food'?(t==='food'||t==='med'):t===tab});
+  const ids=Object.keys(ITEMS).filter(k=>!ITEMS[k].ex&&(isW?rotOn(k)&&(!ITEMS[k].old||rotEl(k)):tab==='room'?rotOn(k)&&!ITEMS[k].old:!ITEMS[k].old)&&(!ITEMS[k].ev||evOn(ITEMS[k].ev))).filter(k=>{const t=ITEMS[k].t;return tab==='wear'||tab==='neck'?t==='neck':tab==='face'?t==='face':tab==='special'?(t==='special'||t==='dye'):tab==='food'?(t==='food'||t==='med'):t===tab});
   if(isW){const L=rotLineup(),gi=k=>{const g=L.sets.findIndex(t=>t.includes(k));return g<0?99:g};ids.sort((a,b)=>gi(a)-gi(b))}
   if(tab==='room'){const gi=k=>{const g=THEMES.findIndex(t=>t.includes(k));return g<0?-1:g};ids.sort((a,b)=>gi(a)-gi(b))}
   const rotNew=(()=>{try{return +localStorage.getItem('nyang-rotseen')!==rotPeriod()}catch(e){return false}})();if(isW)try{localStorage.setItem('nyang-rotseen',rotPeriod())}catch(e){}
