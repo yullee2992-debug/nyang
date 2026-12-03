@@ -999,7 +999,7 @@ const STACK=new Set(['biscuit','bait','honey','rawgoguma','goguma','kibble','kib
 const FLOWER_IDS=['wildflower','rose','sunflower','bouquet'];
 const STAGE={kitten:'아기냥',junior:'청소년냥',adult:'어른냥',elder:'어르신냥'};
 const stageName=c=>c&&c.stage==='elder'?((c.look||{}).gender==='f'?'할머니냥':'할아버지냥'):STAGE[(c||{}).stage||'adult'];
-const LVMAX=40,ELDER_LV=35,ELDER_DAY=30;
+const LVMAX=40,ELDER_LV=30,ELDER_DAY=30;
 const need=lv=>40+lv*25;
 const MAX_CATS=5;
 
@@ -2030,7 +2030,7 @@ function hallCard(k,h){const days=Math.max(1,Math.round((h.at-(h.born||h.at))/DA
 function openHall(tab,who){S.hallTab=tab;who=who||S.hallWho||S.me;if(!S.users[who])who=S.me;S.hallWho=who;const W=S.users[who],mineW=who===S.me;const list=tab==='v'?vEntries().flatMap(([k,u])=>hallOf(u).map(h=>[k,h])):hallOf(W).map(h=>[who,h]);list.sort((a,b)=>b[1].at-a[1].at);const u=W,gN=u.gradN||0;
   openSheet(`<h2>🏛 명예의 전당</h2><div class="tabs" style="margin-bottom:8px"><button class="${tab!=='v'?'on':''}" data-a="halltab" data-v="me">${mineW?'내 냥이들':esc(W.name)+'님 냥이들'}</button><button class="${tab==='v'?'on':''}" data-a="halltab" data-v="v">우리 마을</button></div>
   ${tab!=='v'&&mineW?`<div class="panel" style="background:var(--gold-l);border-color:#f3dfa0;font-size:.88rem;margin-bottom:10px"><b>졸업 ${gN}번</b> · 새 냥이 유산: ${[[1,'반짝이 털'],[2,'별눈·하트 눈'],[3,'하트·별 무늬'],[5,'전설 털']].map(([n,t])=>`<span style="${gN>=n?'color:#2f9e6e;font-weight:600':'color:var(--muted)'}">${gN>=n?'✓':'🔒'}${t}(${n})</span>`).join(' · ')}</div>`:''}
-  ${list.length?`<div class="grid">${list.map(([k,h])=>hallCard(k,h)).join('')}</div>`:'<div class="empty">아직 명예의 전당에 오른 냥이가 없어요. Lv.35가 넘은 어르신냥이 되면 졸업 이야기를 나눌 수 있어요.</div>'}`)}
+  ${list.length?`<div class="grid">${list.map(([k,h])=>hallCard(k,h)).join('')}</div>`:'<div class="empty">아직 명예의 전당에 오른 냥이가 없어요. Lv.30이 넘은 어르신냥이 되면 졸업 이야기를 나눌 수 있어요.</div>'}`)}
 function pcCount(h){if(h.mode!=='trip')return 0;const e=now()-h.at;return e<DAY?0:Math.min(30,1+Math.floor((e-DAY)/(3*DAY)))}
 function openHallOne(k,id){const u=S.users[k],h=u&&u.hall&&u.hall[id];if(!h)return;const days=Math.max(1,Math.round((h.at-(h.born||h.at))/DAY));const n=pcCount(h);
   openSheet(`<h2>${esc(h.name)}</h2><div style="width:56%;margin:0 auto;${h.mode==='statue'?'filter:grayscale(1) sepia(.75) saturate(1.6) brightness(1.05)':''}">${catSVG(Object.assign(hallCat(h),{eq:Object.assign({},h.eq,{hat:h.eq.hat||'gradcap'})}),{still:true,expr:'happy',nompet:true})}</div>
