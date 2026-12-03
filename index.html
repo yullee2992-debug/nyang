@@ -2212,7 +2212,7 @@ function subscribe(){
   S.subs.push(Store.on('users',v=>{S.users=v||{};first.users=1;onData()}));
   S.subs.push(Store.on('cats',v=>{S.cats={};for(const k in(v||{}))S.cats[k]=norm(v[k]);first.cats=1;onData()}));
   S.subs.push(Store.on('proposals',v=>{S.props=v||{};onData()}));
-  S.subs.push(Store.on('feed',v=>{S.feedLoaded=true;S.feed=Object.entries(v||{}).map(([k,x])=>Object.assign({k},x)).sort((a,b)=>a.at-b.at).slice(-300);onData()},300));
+  S.subs.push(Store.on('feed',v=>{S.feedLoaded=true;S.feed=Object.entries(v||{}).map(([k,x])=>Object.assign({k},x)).filter(x=>!/방명록에 글을 남겼어요|방명록에 답글을 달았어요|방명록 글에 답글을/.test(x.text||x.t||'')).sort((a,b)=>a.at-b.at).slice(-300);onData()},300));
   let booted=false;
   function onData(){
     if(!booted&&first.users&&first.cats){booted=true;afterLogin()}
@@ -2988,8 +2988,6 @@ async function sendBookReply(o,k){
   const t=String(($('#ret')||{}).value||'').replace(/\s+/g,' ').trim().slice(0,100);if(!t)return toast('남길 말을 적어주세요');
   const b=((S.users[o]||{}).book||{})[k];if(!b)return;
   await Store.push(`users/${o}/book/${k}/re`,{by:S.me,text:t,at:now()});
-  if(S.me===o)log(`${ownerName(S.me)}님이 ${ownerName(b.by)}님의 방명록 글에 답글을 달았어요.`);
-  else log(`${ownerName(S.me)}님이 ${ownerName(o)}님의 방명록에 답글을 달았어요.`);
   closeSheet();toast('답글을 남겼어요');
 }
 async function writeBook(owner){
@@ -2998,7 +2996,7 @@ async function writeBook(owner){
   const mineToday=Object.values(book).filter(b=>b.by===S.me&&kstDay(b.at)===D).length;
   if(mineToday>=2)return toast('이 집 방명록은 하루에 2개까지 쓸 수 있어요');
   await Store.push(`users/${owner}/book`,{by:S.me,text,at:now()});
-  qEvent('book');achAdd('book');log(`${ownerName(S.me)}님이 ${ownerName(owner)}의 집 방명록에 글을 남겼어요: "${text.length>30?text.slice(0,30)+'…':text}"`,userV(S.users[owner])||undefined);
+  qEvent('book');achAdd('book');
   toast('방명록을 남겼어요');
 }
 function viewVisit(){
@@ -3531,6 +3529,7 @@ function openVillage(){
 const MAILBOX_SVG=f=>`<svg viewBox="0 0 64 80"><rect x="28" y="40" width="8" height="40" fill="#8a6a48"/><path d="M8 44 V22 a24 18 0 0 1 48 0 V44 Z" fill="#e2453c" stroke="#a8261c" stroke-width="3" stroke-linejoin="round"/><rect x="18" y="26" width="28" height="5" rx="2.5" fill="#7a1a14"/><path d="M50 20 V${f?4:20} h10 v${f?8:0} h-10" fill="#ffd43b" stroke="#c9962a" stroke-width="2"/><circle cx="32" cy="38" r="3" fill="#ffd43b"/></svg>`;
 function mailInv(){const hide=(me()||{}).mailHide||{};return myWeddings().filter(w=>(w.inv||{})[S.me]&&!isHost(w)&&!hide[w.id]).sort((a,b)=>(b.inv[S.me]||0)-(a.inv[S.me]||0))}
 function bookUnread(){const u=me()||{},sn=u.bookSeen||0;return Object.values(u.book||{}).filter(b=>b&&b.by!==S.me&&b.at>sn).length}
+let bookLastN=null;setInterval(()=>{if(!S.me||!me())return;const u=me(),sn=u.bookSeen||0,L=Object.values(u.book||{}).filter(b=>b&&b.by!==S.me&&b.at>sn);if(bookLastN!==null&&L.length>bookLastN){const b=L.sort((a,c)=>c.at-a.at)[0];toast(`📮 ${ownerName(b.by)}님이 우리 집 방명록에 글을 남겼어요`,3500)}bookLastN=L.length},6000);
 function mailUnread(){return bookUnread()+chatUnread()+secretList().filter(m=>!m.read).length+mailInv().filter(w=>!(w.seen||{})[S.me]).length}
 function mailboxHTML(){const n=mailUnread();return`<button class="mailbox" data-a="mailbox" aria-label="우체통${n?` (새 편지 ${n}통)`:''}">${MAILBOX_SVG(n>0)}${n?`<span class="ex">${n}</span>`:''}</button>`}
 function openMailbox(){
