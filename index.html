@@ -16,7 +16,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" media="print" onload="this.media='all'">
 <style>
 /* layout: one phone-width app column — sticky header, scene card, controls, fixed bottom tab bar; a single pastel "cozy room" look */
 :root{
@@ -2279,7 +2279,8 @@ async function afterLogin(vOK){
      for(const c of myCats())if(c.eq&&c.eq.wig)await Store.set(`cats/${c.id}/eq/wig`,null);
      if(rc&&!PET)setTimeout(()=>toast(`가발이 상점에서 빠졌어요. 산 가발 값 ${rc}코인과 ⭐${rs}를 돌려드렸어요`,4500),3000)}}
   {const m=/^#w=(.+)$/.exec(location.hash||'');if(m&&!PET){const wid=decodeURIComponent(m[1]);history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>{if(wedById(wid)){clearLayer();goWedding(wid)}else toast('결혼식을 찾지 못했어요')},800)}}
-  if(PET&&location.protocol.startsWith('http')){let v0=null;const vchk=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.version)return;if(v0===null)v0=j.version;else if(j.version!==v0&&!deskDrag&&!deskMenu)location.reload()}catch(e){}};vchk();setInterval(vchk,3*60e3)}
+  if(location.protocol.startsWith('http')){const vchk=async(first)=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.version||j.version===APP_VER)return;const k='nyang-vreload-'+j.version;let n=0;try{n=+sessionStorage.getItem(k)||0}catch(e){}if(n>=2)return;if(PET&&(deskDrag||deskMenu))return;try{sessionStorage.setItem(k,n+1)}catch(e){}if(navigator.serviceWorker&&navigator.serviceWorker.controller){try{const c=await caches.open('nyang-v2');await Promise.all(['./','./index.html','./config.js'].map(u=>fetch(u,{cache:'no-store'}).then(res=>res.ok&&c.put(u,res)).catch(()=>{})))}catch(e){}}location.reload()}catch(e){}};setTimeout(()=>vchk(true),2500);setInterval(vchk,3*60e3)}
+  if(!RAID_ON&&!PET&&isLeader&&isLeader()){const L=vLeaderKey&&vLeaderKey();if(L&&(S.users[L]||{}).raid)setTimeout(()=>Store.set(`users/${L}/raid`,null),5000)}
   if(window.nyangDesk&&PET&&!window.nyangDesk.version&&window.nyangDesk.getSettings){setInterval(async()=>{try{const st=await window.nyangDesk.getSettings();if(st&&st.showPet)window.nyangDesk.setPetVisible(true)}catch(e){}},2500)}
   {const r=await Store.tx('users/'+S.me,u=>{if(!u||u.kibbleInit)return;u.kibbleInit=1;u.inv=u.inv||{};u.inv.kibble=(u.inv.kibble||0)+10;return u});if(r.committed&&!PET)setTimeout(()=>toast('이제 사료도 사서 먹여요. 사료 10개를 선물로 드렸어요!',4000),2500)}
   // persist decay
@@ -4690,7 +4691,7 @@ const RAID_B={
  boss:{w:'📝',wn:'연차 신청서 던지기',ba:'서류 폭탄',be:'📄',n:'팀장님',v:'갑자기 나타나 보고서를 요구해요!',c:'#5a6b80',say:['이거 오늘까지 되지?','잠깐 회의 좀 할까?','보고서 다시 써 와~','점심은 짜장면으로 통일!']},
 };
 function raidBossOf(D){const wd=new Date(D+'T00:00:00+09:00').getUTCDay();const r=seeded(strHash('raidboss'+D))();if(r<.2)return'boss';return({1:'mouse',2:'crow',3:isWinter()?'snow':'water',4:'fur',5:'raccoon'})[wd]||'mouse'}
-const RAID_ON=false;const RAID_OPEN=11,RAID_CLOSE=19;
+const RAID_ON=false;const APP_VER='2026.12.08-2';const RAID_OPEN=11,RAID_CLOSE=19;
 function raidNow(){if(!RAID_ON)return null;const T=new Date(now()+9*HOUR),wd=T.getUTCDay(),m=T.getUTCHours()*60+T.getUTCMinutes()+T.getUTCSeconds()/60,D=kstDay();
   let test=null;try{test=localStorage.getItem('nyang-raidtest')}catch(e){}
   if(!test&&(wd===0||wd===6))return null;const rs=test?+test:RAID_H*60,re=rs+60,op=test?rs-30:RAID_OPEN*60,cl=test?rs+120:RAID_CLOSE*60;
@@ -5298,7 +5299,7 @@ document.addEventListener('change',e=>{if(e.target.classList.contains('lkc'))ren
 function saveNameFields(){const d=S.draft;if(!d)return;const cn=$('#cn'),on=$('#on'),op=$('#op');if(cn)d.name=cn.value.trim();if(on)d.owner=on.value.trim();if(op)d.pin=op.value.trim()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.installEvt=e});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.screen==='app'){schedule();if(S.me)Store.set('users/'+S.me+'/seen',now())}});
-if('serviceWorker'in navigator&&!window.nyangDesk&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent')){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+if('serviceWorker'in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent')){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 
 
 /* ================= desktop pet ================= */
