@@ -2307,7 +2307,7 @@ async function register(owner,pin,catName,look,sub){
   if(!key)throw'주인이름을 적어주세요.';
   if(key.startsWith('demo-'))throw'다른 주인이름을 써주세요.';
   let ex=await Store.get('users/'+key);
-  if(ex&&sub){const base=key;for(let i=0;i<20&&ex;i++){key=base+'~'+Math.random().toString(36).slice(2,6);ex=await Store.get('users/'+key)}}
+  if(ex){const base=key;for(let i=0;i<20&&ex;i++){key=base+'~'+Math.random().toString(36).slice(2,6);ex=await Store.get('users/'+key)}}
   if(ex)throw'이미 있는 주인이름이에요. 다른 이름을 쓰거나 "이미 고양이가 있어요"로 들어와 주세요.';
   const pinH=await sha('nyang:'+key+':'+pin);
   const c=newCat(key,catName,look);
@@ -4713,7 +4713,7 @@ const RAID_B={
  boss:{w:'📝',wn:'연차 신청서 던지기',ba:'서류 폭탄',be:'📄',n:'팀장님',v:'갑자기 나타나 보고서를 요구해요!',c:'#5a6b80',say:['이거 오늘까지 되지?','잠깐 회의 좀 할까?','보고서 다시 써 와~','점심은 짜장면으로 통일!']},
 };
 function raidBossOf(D){const wd=new Date(D+'T00:00:00+09:00').getUTCDay();const r=seeded(strHash('raidboss'+D))();if(r<.2)return'boss';return({1:'mouse',2:'crow',3:isWinter()?'snow':'water',4:'fur',5:'raccoon'})[wd]||'mouse'}
-const RAID_ON=false;const APP_VER='2026.12.09-4';const RAID_OPEN=11,RAID_CLOSE=19;
+const RAID_ON=false;const APP_VER='2026.12.09-5';const RAID_OPEN=11,RAID_CLOSE=19;
 function raidNow(){if(!RAID_ON)return null;const T=new Date(now()+9*HOUR),wd=T.getUTCDay(),m=T.getUTCHours()*60+T.getUTCMinutes()+T.getUTCSeconds()/60,D=kstDay();
   let test=null;try{test=localStorage.getItem('nyang-raidtest')}catch(e){}
   if(!test&&(wd===0||wd===6))return null;const rs=test?+test:RAID_H*60,re=rs+60,op=test?rs-30:RAID_OPEN*60,cl=test?rs+120:RAID_CLOSE*60;
