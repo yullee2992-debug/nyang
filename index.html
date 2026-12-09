@@ -4713,7 +4713,7 @@ const RAID_B={
  boss:{w:'📝',wn:'연차 신청서 던지기',ba:'서류 폭탄',be:'📄',n:'팀장님',v:'갑자기 나타나 보고서를 요구해요!',c:'#5a6b80',say:['이거 오늘까지 되지?','잠깐 회의 좀 할까?','보고서 다시 써 와~','점심은 짜장면으로 통일!']},
 };
 function raidBossOf(D){const wd=new Date(D+'T00:00:00+09:00').getUTCDay();const r=seeded(strHash('raidboss'+D))();if(r<.2)return'boss';return({1:'mouse',2:'crow',3:isWinter()?'snow':'water',4:'fur',5:'raccoon'})[wd]||'mouse'}
-const RAID_ON=false;const APP_VER='2026.12.09-3';const RAID_OPEN=11,RAID_CLOSE=19;
+const RAID_ON=false;const APP_VER='2026.12.09-4';const RAID_OPEN=11,RAID_CLOSE=19;
 function raidNow(){if(!RAID_ON)return null;const T=new Date(now()+9*HOUR),wd=T.getUTCDay(),m=T.getUTCHours()*60+T.getUTCMinutes()+T.getUTCSeconds()/60,D=kstDay();
   let test=null;try{test=localStorage.getItem('nyang-raidtest')}catch(e){}
   if(!test&&(wd===0||wd===6))return null;const rs=test?+test:RAID_H*60,re=rs+60,op=test?rs-30:RAID_OPEN*60,cl=test?rs+120:RAID_CLOSE*60;
@@ -5334,7 +5334,9 @@ if('serviceWorker'in navigator&&location.protocol==='https:'&&!location.hostname
 
 /* ================= desktop pet ================= */
 const DS={};let deskOver=false,deskBlock=null,deskFeedSeen=now(),deskClicked=null,deskFull=false,deskShrinkT=0,deskMenu=null,deskPanel=false,deskDrag=null,deskSuppress=0;
-const CALLKEY='nyang-desk-called';
+const CALLKEY='nyang-desk-called';const POSKEY='nyang-desk-pos';let deskPos={};try{deskPos=JSON.parse(localStorage.getItem(POSKEY)||'{}')||{}}catch(e){}
+const deskSavePos=()=>{try{const o={};for(const k in DS){const s=DS[k];if(s&&isFinite(s.x)&&!s.arriving)o[k]={x:Math.round(s.x),y:Math.round(s.y||0)}}localStorage.setItem(POSKEY,JSON.stringify(o))}catch(e){}};
+if(PET){setInterval(deskSavePos,2000);window.addEventListener('pagehide',deskSavePos);window.addEventListener('beforeunload',deskSavePos)}
 let deskWalkMap={};try{deskWalkMap=JSON.parse(localStorage.getItem('nyang-desk-walkmap')||'{}')||{}}catch(e){}
 const walkOn=id=>!!deskWalkMap[id];
 function setWalk(id,v){deskWalkMap[id]=!!v;try{localStorage.setItem('nyang-desk-walkmap',JSON.stringify(deskWalkMap))}catch(e){}const s=DS[id];if(s&&!v){s.mode='sit'}}
@@ -5386,7 +5388,7 @@ function renderDesk(){
       d.appendChild(el);
       if(it.guest)setTimeout(()=>deskSay('guest','저를 누르면 냥이마을이 열려요! 끌어서 옮길 수도 있어요',6000),800);
     }
-    const s=DS[it.id]=DS[it.id]||{x:it.mine?W*.62:rnd(40,Math.max(60,W-160)),y:0,vx:0,vy:0,dir:Math.random()<.5?-1:1,mode:walkOn(it.id)?'walk':'sit',until:t+rnd(3e3,8e3),sig:''};
+    const sp=deskPos[it.id];const s=DS[it.id]=DS[it.id]||{x:sp?clamp(sp.x,0,Math.max(0,W-90)):it.mine?W*.62:rnd(40,Math.max(60,W-160)),y:sp?Math.max(0,sp.y):0,vx:0,vy:0,dir:Math.random()<.5?-1:1,mode:walkOn(it.id)?'walk':'sit',until:t+rnd(3e3,8e3),sig:''};
     const c=it.cat,sleeping=c.sleepUntil&&c.sleepUntil>t;
     const expr=it.away?'':sleeping?'sleep':(s.ouchUntil>t)?'ouch':(s.actExpr&&s.actUntil>t)?s.actExpr:c.sick?'sick':(it.mine&&S.happyUntil>t)?'happy':(c.st&&c.st.mood<25)?'sulky':'normal';
     const sig=it.away?'away':JSON.stringify([c.look,c.eq,c.stage,expr]);
