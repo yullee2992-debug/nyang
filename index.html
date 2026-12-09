@@ -2302,11 +2302,12 @@ let hbT=0;function heartbeat(){clearInterval(hbT);const f=()=>{if(S.me&&(PET||do
 setInterval(()=>{if(S.screen==='app'&&!document.querySelector('.sheet [data-live]'))schedule()},20e3);
 
 /* ================= auth ================= */
-async function register(owner,pin,catName,look){
-  const key=ownerKey(owner);
+async function register(owner,pin,catName,look,sub){
+  let key=ownerKey(owner);
   if(!key)throw'주인이름을 적어주세요.';
   if(key.startsWith('demo-'))throw'다른 주인이름을 써주세요.';
-  const ex=await Store.get('users/'+key);
+  let ex=await Store.get('users/'+key);
+  if(ex&&sub){const base=key;for(let i=0;i<20&&ex;i++){key=base+'~'+Math.random().toString(36).slice(2,6);ex=await Store.get('users/'+key)}}
   if(ex)throw'이미 있는 주인이름이에요. 다른 이름을 쓰거나 "이미 고양이가 있어요"로 들어와 주세요.';
   const pinH=await sha('nyang:'+key+':'+pin);
   const c=newCat(key,catName,look);
@@ -2315,10 +2316,12 @@ async function register(owner,pin,catName,look){
 }
 async function login(owner,pin){
   const key=ownerKey(owner);const u=await Store.get('users/'+key);
-  if(!u)throw'그런 주인이름이 없어요. 철자를 확인하거나 새 고양이를 데려와 주세요.';
-  const pinH=await sha('nyang:'+key+':'+pin);
-  if(u.pin!==pinH)throw'비밀번호 4자리가 맞지 않아요.';
-  setSession(key,pinH);
+  const subs=[];try{const all=await Store.get('users')||{};for(const k of Object.keys(all))if(k.startsWith(key+'~')){const h=await sha('nyang:'+k+':'+pin);if(all[k].pin===h)subs.push([k,h])}}catch(e){}
+  if(!u&&!subs.length)throw'그런 주인이름이 없어요. 철자를 확인하거나 새 고양이를 데려와 주세요.';
+  const pinH=u?await sha('nyang:'+key+':'+pin):null;
+  if((!u||u.pin!==pinH)&&!subs.length)throw'비밀번호 4자리가 맞지 않아요.';
+  for(const [k,h] of subs)accAdd(k,h);
+  if(u&&u.pin===pinH)setSession(key,pinH);else setSession(subs[0][0],subs[0][1]);if(subs.length)setTimeout(()=>toast(`같은 이름의 냥이 계정 ${subs.length}개도 불러왔어요. 설정 → 계정 바꾸기에서 골라요`,4000),1500);
 }
 function accList(){try{const L=JSON.parse(localStorage.getItem('nyang-accounts')||'[]');if(Array.isArray(L))return L.filter(x=>x&&x.key)}catch(e){}return[]}
 function accSave(L){try{localStorage.setItem('nyang-accounts',JSON.stringify(L))}catch(e){}}
@@ -3539,7 +3542,7 @@ function vilExists(code){return code===DEFAULT_V||Object.values(S.users).some(u=
 function vilNameOf(code){if(code===DEFAULT_V)return DEFAULT_VN;const u=Object.values(S.users).find(u=>u&&u.village===code&&u.vname);return u?u.vname:'이름 없는 마을'}
 function vilMembers(code){return Object.entries(S.users).filter(([k,u])=>u&&userV(u)===code)}
 function viewVillage(){
-  const m=/#v=(\d{6})/.exec(location.hash||'');const pre=m?m[1]:'';
+  const m=/#v=(\d{6})/.exec(location.hash||'');const pre=m?m[1]:(S.subFromV||'');
   return`<div class="gate stack" style="max-width:460px;margin:0 auto;padding:24px 16px"><h1 style="font-family:var(--display);font-weight:400;margin:0">마을을 정해요</h1><p class="lead">냥이마을은 마을마다 광장, 소식, 랭킹, 패션쇼가 따로 있어요. 친구에게 받은 초대 코드가 있으면 그 마을로 들어가고, 없으면 새 마을을 만들어요.</p>
   <div class="panel stack"><h2 style="margin:0">초대받은 마을 들어가기</h2><input id="vcode" inputmode="numeric" maxlength="6" value="${pre}" placeholder="초대 코드 6자리" aria-label="초대 코드" style="font-size:1.4rem;letter-spacing:.3em;text-align:center;border:1.5px solid var(--line);border-radius:14px;padding:12px"><button class="btn block" data-a="vjoin">들어가기</button></div>
   <div class="panel stack"><h2 style="margin:0">새 마을 만들기</h2><input id="vname" maxlength="12" placeholder="${esc(ownerName(S.me))}의 마을" aria-label="마을 이름" style="border:1.5px solid var(--line);border-radius:14px;padding:12px"><button class="btn teal block" data-a="vcreate">마을 만들기</button><p class="grow" style="margin:0">만들면 6자리 초대 코드가 생겨요. 광장의 '마을 코드' 버튼에서 언제든 볼 수 있어요.</p></div>
@@ -4549,7 +4552,7 @@ async function openSettings(){
   <div class="item"><div class="tx"><b>게임 창을 닫으면</b><span>${st.closeQuits?'냥이마을이 완전히 꺼져요 (바탕화면 고양이도 사라져요)':'창만 닫히고 바탕화면 고양이는 계속 있어요'}</span></div><button class="btn small ghost" data-a="dset" data-k="closeQuits" data-v="${st.closeQuits?'':'1'}">${st.closeQuits?'고양이 남기기로':'완전히 종료로'}</button></div>
   <div class="item"><div class="tx"><b>윈도우 시작할 때 자동 실행</b><span>${st.autoStart?'켜져 있어요':'꺼져 있어요'}</span></div><button class="btn small ghost" data-a="dset" data-k="autoStart" data-v="${st.autoStart?'':'1'}">${st.autoStart?'끄기':'켜기'}</button></div>`:''):`<div class="item"><div class="tx"><b>바탕화면에 설치</b><span id="ins">${S.installEvt?'버튼을 누르면 앱처럼 설치돼요.':'크롬·엣지 주소창 오른쪽의 설치 아이콘을 누르거나, 휴대폰은 공유 → 홈 화면에 추가를 눌러주세요.'}</span></div>${S.installEvt?'<button class="btn small teal" data-a="install">설치</button>':''}</div>`}
   ${!(isLeader()||DEMO)?(()=>{const a=aiCfg();return`<div class="item"><div class="tx"><b>냥이 AI 대화</b><span>${a&&a.on!==false?'켜져 있어요 · 냥이가 대화 기록을 보고 답해요':'꺼져 있어요 · 마을장이 연결하면 켜져요'}</span></div></div>`})():''}${isLeader()&&!DEMO||DEMO?(()=>{const a=aiCfg();return`<div class="item" style="flex-wrap:wrap"><div class="tx" style="flex:1"><b>냥이 AI 대화 (마을장)</b><span>${a&&a.key?(a.on===false?'꺼져 있어요':'켜져 있어요 · 모델 '+esc(a.model||AI_MODEL)):'Gemini API 키를 넣으면 냥이가 대화 기록을 보고 답해요'}</span></div><button class="btn small ${a&&a.key?'ghost':'teal'}" data-a="aiset">${a&&a.key?'설정':'연결하기'}</button></div>`})():''}
-  </div><div class="row" style="margin-top:14px"><button class="btn ghost" data-a="accswitch">계정 바꾸기</button><button class="btn ghost" data-a="logout">이 기기에서 로그아웃</button>${DK?'<button class="btn ghost" data-a="dquit">냥이마을 종료</button>':''}${DEMO?'<button class="btn ghost" data-a="reset">체험 데이터 지우기</button>':''}</div>${DEMO?'<div class="mode" style="margin-top:14px">체험 모드 전용: 며칠을 기다리지 않고 결혼·아기 기능을 미리 해볼 수 있어요.<div class="row" style="margin-top:8px"><button class="btn small teal" data-a="cheat">지금 고양이를 어른냥으로 + 3,000코인</button></div></div>':''}`);
+  </div><div class="row" style="margin-top:14px"><button class="btn ghost" data-a="accswitch">계정 바꾸기</button><button class="btn ghost" data-a="subacc">새 냥이 계정 만들기</button><button class="btn ghost" data-a="logout">이 기기에서 로그아웃</button>${DK?'<button class="btn ghost" data-a="dquit">냥이마을 종료</button>':''}${DEMO?'<button class="btn ghost" data-a="reset">체험 데이터 지우기</button>':''}</div>${DEMO?'<div class="mode" style="margin-top:14px">체험 모드 전용: 며칠을 기다리지 않고 결혼·아기 기능을 미리 해볼 수 있어요.<div class="row" style="margin-top:8px"><button class="btn small teal" data-a="cheat">지금 고양이를 어른냥으로 + 3,000코인</button></div></div>':''}`);
 }
 const gMark=c=>{const f=((c||{}).look||{}).gender==='f';return`<b class="gmk ${f?'f':'m'}" title="${f?'암컷':'수컷'}">${f?'♀':'♂'}</b>`};
 function openCatCard(id){
@@ -4710,7 +4713,7 @@ const RAID_B={
  boss:{w:'📝',wn:'연차 신청서 던지기',ba:'서류 폭탄',be:'📄',n:'팀장님',v:'갑자기 나타나 보고서를 요구해요!',c:'#5a6b80',say:['이거 오늘까지 되지?','잠깐 회의 좀 할까?','보고서 다시 써 와~','점심은 짜장면으로 통일!']},
 };
 function raidBossOf(D){const wd=new Date(D+'T00:00:00+09:00').getUTCDay();const r=seeded(strHash('raidboss'+D))();if(r<.2)return'boss';return({1:'mouse',2:'crow',3:isWinter()?'snow':'water',4:'fur',5:'raccoon'})[wd]||'mouse'}
-const RAID_ON=false;const APP_VER='2026.12.09-2';const RAID_OPEN=11,RAID_CLOSE=19;
+const RAID_ON=false;const APP_VER='2026.12.09-3';const RAID_OPEN=11,RAID_CLOSE=19;
 function raidNow(){if(!RAID_ON)return null;const T=new Date(now()+9*HOUR),wd=T.getUTCDay(),m=T.getUTCHours()*60+T.getUTCMinutes()+T.getUTCSeconds()/60,D=kstDay();
   let test=null;try{test=localStorage.getItem('nyang-raidtest')}catch(e){}
   if(!test&&(wd===0||wd===6))return null;const rs=test?+test:RAID_H*60,re=rs+60,op=test?rs-30:RAID_OPEN*60,cl=test?rs+120:RAID_CLOSE*60;
@@ -5058,7 +5061,7 @@ function viewCreate(){
     <div class="field"><label for="op">비밀번호 4자리 (다른 기기에서 들어올 때 써요)</label><input id="op" maxlength="4" inputmode="numeric" type="password" value="${esc(d.pin||'')}"></div>`}
     <p class="grow">성별: ${L.gender==='m'?'수컷 ♂':L.gender==='f'?'암컷 ♀':'<b style="color:#c43d5c">아직 안 골랐어요 (털 탭 맨 위)</b>'}</p><p class="grow" id="np">${esc(d.owner||'주인')}의 ${esc(d.name||'고양이')}</p><p class="err" id="ce"></p><button class="btn block" data-a="finish">${adopt?'분양받기':'우리 가족이 됐어요'}</button>`;
   const i=steps.findIndex(s=>s[0]===step);
-  return`<div class="creator stack" style="padding-top:14px"><div class="row" style="justify-content:space-between"><h1 style="font-size:1.4rem">${adopt?'새 고양이 분양받기':'나만의 고양이 만들기'}</h1>${adopt&&S.gradNew&&!myCats().length?'':`<button class="btn ghost small" data-a="${adopt?'cancelAdopt':'gate'}">${adopt?'취소':'뒤로'}</button>`}</div>
+  return`<div class="creator stack" style="padding-top:14px"><div class="row" style="justify-content:space-between"><h1 style="font-size:1.4rem">${adopt?'새 고양이 분양받기':S.createMode==='sub'?'새 냥이 계정 만들기':'나만의 고양이 만들기'}</h1>${adopt&&S.gradNew&&!myCats().length?'':`<button class="btn ghost small" data-a="${adopt||S.createMode==='sub'?'cancelAdopt':'gate'}">${adopt||S.createMode==='sub'?'취소':'뒤로'}</button>`}</div>${S.createMode==='sub'?'<p class="grow" style="margin:0">같은 주인이름으로 새 계정을 만들어요. 다음 화면에서 들어갈 마을(지금 마을·초대 코드·새 마을)을 고를 수 있고, 코인과 아이템은 계정마다 따로예요. 비밀번호를 같게 하면 다른 기기에서 로그인할 때 함께 불러와요.</p>':''}
   <div class="preview"><button class="btn ghost small rand" data-a="random">랜덤</button>${catSVG({look:L,stage:'kitten'},{})}</div>
   <div class="tabs">${steps.map(([k,l])=>`<button class="${k===step?'on':''}" data-a="step" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="stack">${body}</div>
@@ -5117,6 +5120,7 @@ document.addEventListener('click',async e=>{
     case'create':S.createMode='new';S.draft={look:Object.assign(randomLook(),{gender:null}),step:'fur'};S.draft.odd=S.draft.look.eyeL!==S.draft.look.eyeR;S.screen='create';render();break;
     case'loginform':S.screen='login';render();break;
     case'accswitch':goAccounts();break;
+    case'subacc':closeSheet();S.subFromV=myV();S.createMode='sub';S.draft={look:Object.assign(randomLook(),{gender:null}),step:'fur',owner:(me()||{}).name||''};S.draft.odd=S.draft.look.eyeL!==S.draft.look.eyeR;S.screen='create';render();break;
     case'gate2acc':S.screen='accounts';render();accLoad();break;
     case'accpick':await accPick(v);break;
     case'accdel':if(confirm('이 기기의 계정 목록에서 뺄까요? (계정은 지워지지 않아요)')){accRemove(v);if(!accList().length){S.screen='gate'}render()}break;
@@ -5137,8 +5141,8 @@ document.addEventListener('click',async e=>{
         const c=newCat(S.me,d.name,d.look);const lg=(me()||{}).legacy;if(lg){c.smart=lg.smart||0;c.strong=lg.strong||0;await Store.set('users/'+S.me+'/legacy',null)}await Store.set('cats/'+c.id,c);await Store.set('users/'+S.me+'/active',c.id);if(!me().main||!S.cats[me().main]||S.cats[me().main].owner!==S.me)await Store.set('users/'+S.me+'/main',c.id);S.gradNew=false;log(`${ownerName(S.me)}님이 새 가족 ${c.name}${eulReul(c.name).slice(-1)} 분양받았어요.`);S.screen='app';S.view='home';render();toast('새 가족이 생겼어요!');break}
       if(!d.owner||d.owner.trim().length<1){err.textContent='주인이름을 적어주세요.';break}
       if(!/^\d{4}$/.test(d.pin||'')){err.textContent='비밀번호는 숫자 4자리예요.';break}
-      try{el.disabled=true;await register(d.owner,d.pin,d.name,d.look);S.view='home'}catch(x){err.textContent=String(x);el.disabled=false}break}
-    case'cancelAdopt':S.screen='app';render();break;
+      try{el.disabled=true;const sub=S.createMode==='sub';await register(d.owner,d.pin,d.name,d.look,sub);S.view='home';S.createMode='new';if(sub)setTimeout(()=>toast('새 냥이 계정을 만들었어요! 들어갈 마을을 골라주세요',3500),600)}catch(x){err.textContent=String(x);el.disabled=false}break}
+    case'cancelAdopt':S.createMode='new';S.screen='app';render();break;
     case'go':closeSheet();if(v!=='home')markHist();S.view=v;window.scrollTo(0,0);render();break;
     case'pet':pet(e);break;
     case'food':openFood();break;
